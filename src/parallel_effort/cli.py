@@ -342,6 +342,7 @@ def cmd_timeline(args: argparse.Namespace) -> int:
         cve_min_severity=args.cve_min_severity,
         positive_sentiments_path=args.positive_sentiments,
         negative_sentiments_path=args.negative_sentiments,
+        paper_cves_path=args.paper_cves,
         out_path=args.out,
     )
     print(f"Saved plot to {out_path}")
@@ -447,8 +448,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
         metavar="EVENT",
         help="Which event categories to overlay: any of "
         f"{', '.join([*tp.EVENT_COLORS, *tp.EVENT_ALIASES])} ('sentiment' = both "
-        "sentiment kinds). Default: all. Without --out, a subset gets its own "
-        "filename, e.g. <tld>_timeline_rfc_sentiment.png.",
+        "sentiment kinds; 'paper_cve' = research papers and the CVEs mapped to "
+        "them). Default: all. Without --out, a subset gets its own filename, "
+        "e.g. <tld>_timeline_rfc_sentiment.png or <tld>_timeline_paper_cve.png.",
     )
     timeline_parser.add_argument(
         "--rfc-categories",
@@ -492,6 +494,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=None,
         help="Path to a negative_sentiments.json (default: the project's bundled "
         "data/sentiments/negative_sentiments.json).",
+    )
+    timeline_parser.add_argument(
+        "--paper-cves",
+        default=None,
+        help="Path to a cve_papers.json mapping papers to CVEs (default: the "
+        "project's bundled data/papers/cve_papers.json).",
     )
     timeline_parser.add_argument(
         "--metrics",

@@ -22,6 +22,13 @@ a vertical line for every event that falls within the plotted date range:
 * every entry in ``data/sentiments/positive_sentiments.json`` and
   ``negative_sentiments.json`` -- publication dates of articles/events judged
   to have moved DNSSEC's public legitimacy up or down.
+* every paper in ``data/papers/cve_papers.json`` that maps to at least one
+  CVE -- the paper's own dates (vendor disclosure, preprint, publication) and
+  its CVEs' publication dates, each label prefixed with the paper's ID. Each
+  paper also gets a connector lane near the bottom of every panel: a
+  horizontal bar spanning that paper's dates, with a square at each paper
+  date and an X at each CVE date, so it's clear which CVEs belong to which
+  paper even when two papers' events interleave.
 
 Event categories each get one fixed color from EVENT_COLORS, so a reader can
 tell "this is an RFC" from "this is a CVE" at a glance, however many
@@ -43,6 +50,7 @@ from __future__ import annotations
 import csv
 import json
 from collections import defaultdict
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Sequence
 
@@ -61,6 +69,7 @@ __all__ = [
     "DEFAULT_CVE_INVENTORY_PATH",
     "DEFAULT_POSITIVE_SENTIMENTS_PATH",
     "DEFAULT_NEGATIVE_SENTIMENTS_PATH",
+    "DEFAULT_PAPER_CVES_PATH",
     "CVE_SEVERITY_ORDER",
     "EVENT_COLORS",
     "EVENT_ALIASES",
@@ -72,6 +81,10 @@ __all__ = [
     "load_cve_events",
     "load_positive_sentiment_events",
     "load_negative_sentiment_events",
+    "PaperCveMapping",
+    "load_paper_cve_mappings",
+    "paper_cve_events",
+    "load_paper_cve_events",
     "plot_tld_timeline",
 ]
 
@@ -106,6 +119,12 @@ DEFAULT_POSITIVE_SENTIMENTS_PATH: Path = (
 DEFAULT_NEGATIVE_SENTIMENTS_PATH: Path = (
     config.PROJECT_ROOT / "data" / "sentiments" / "negative_sentiments.json"
 )
+DEFAULT_PAPER_CVES_PATH: Path = config.PROJECT_ROOT / "data" / "papers" / "cve_papers.json"
+
+#: Where the paper->CVE connector lanes sit, in axes-fraction y: the first
+#: lane's height above the panel's bottom edge and the gap between lanes.
+PAPER_LANE_BASE: float = 0.05
+PAPER_LANE_STEP: float = 0.06
 
 #: Low-to-high, matching the strings cve_inventory.json uses.
 CVE_SEVERITY_ORDER: tuple[str, ...] = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
@@ -124,6 +143,7 @@ EVENT_COLORS: dict[str, str] = {
     "cve": "tab:orange",
     "sentiment_positive": "tab:cyan",
     "sentiment_negative": "tab:olive",
+    "paper_cve": "tab:brown",
 }
 
 
@@ -309,6 +329,186 @@ def load_negative_sentiment_events(
     return _load_sentiment_entries(Path(path) if path else DEFAULT_NEGATIVE_SENTIMENTS_PATH)
 
 
+#: cve_papers.json date fields, in the order they're labelled, and the word
+#: each gets in an event label.
+_PAPER_DATE_FIELDS: tuple[tuple[str, str], ...] = (
+    ("disclosure_date", "disclosed to vendors"),
+    ("preprint_date", "preprint"),
+    ("publication_date", "published"),
+)
+
+#: Suffix marking a paper->CVE link weaker than the paper naming the CVE
+#: itself (see cve_papers.json's link_basis_values).
+_LINK_BASIS_SUFFIX: dict[str, str] = {
+    "named_in_paper": "",
+    "vendor_credit": " (vendor credit)",
+    "unverified": " (unverified)",
+}
+
+
+@dataclass(frozen=True)
+class PaperCveMapping:
+    """One paper and the CVEs mapped to it, with every date already parsed.
+
+    ``paper_dates`` is (date, kind) with kind from _PAPER_DATE_FIELDS;
+    ``cves`` is (published date, CVE ID, link_basis).
+    """
+
+    paper_id: str
+    paper_dates: tuple[tuple[pd.Timestamp, str], ...]
+    cves: tuple[tuple[pd.Timestamp, str, str], ...]
+
+    @property
+    def span(self) -> tuple[pd.Timestamp, pd.Timestamp]:
+        """Earliest and latest date across the paper and its CVEs."""
+        dates = [d for d, _ in self.paper_dates] + [d for d, _, _ in self.cves]
+        return min(dates), max(dates)
+
+
+def load_paper_cve_mappings(path: Path | str | None = None) -> list[PaperCveMapping]:
+    """Every cve_papers.json paper that maps to at least one CVE.
+
+    A paper with an empty ``cves`` list (kept in the file as a record that it
+    was checked and has no CVE) isn't a mapping, so it's skipped. A paper
+    needs at least one of its own dates, and every CVE a ``published`` date --
+    without them there's nothing to connect.
+    """
+    file_path = Path(path) if path else DEFAULT_PAPER_CVES_PATH
+    if not file_path.is_file():
+        raise PipelineError(f"Paper/CVE mapping file not found: {file_path}")
+    payload = json.loads(file_path.read_text(encoding="utf-8"))
+
+    mappings: list[PaperCveMapping] = []
+    for paper in payload.get("papers", []):
+        paper_id = paper.get("paper_id")
+        if not paper_id:
+            raise PipelineError(f"Paper {paper.get('title', '?')!r} in {file_path} has no paper_id.")
+        if not paper.get("cves"):
+            continue
+        paper_dates = tuple(
+            (pd.Timestamp(paper[field]), kind)
+            for field, kind in _PAPER_DATE_FIELDS
+            if paper.get(field)
+        )
+        if not paper_dates:
+            raise PipelineError(
+                f"Paper {paper_id!r} in {file_path} has none of the date fields "
+                f"{[field for field, _ in _PAPER_DATE_FIELDS]}."
+            )
+        cves = []
+        for entry in paper["cves"]:
+            if not entry.get("cve") or not entry.get("published"):
+                raise PipelineError(
+                    f"A CVE under paper {paper_id!r} in {file_path} is missing cve or published."
+                )
+            basis = entry.get("link_basis", "unverified")
+            if basis not in _LINK_BASIS_SUFFIX:
+                raise PipelineError(
+                    f"{entry['cve']} under paper {paper_id!r} has link_basis {basis!r}; "
+                    f"expected one of {list(_LINK_BASIS_SUFFIX)}."
+                )
+            cves.append((pd.Timestamp(entry["published"]), entry["cve"], basis))
+        mappings.append(PaperCveMapping(paper_id, paper_dates, tuple(sorted(cves))))
+    return mappings
+
+
+def paper_cve_events(mappings: Sequence[PaperCveMapping]) -> list[tuple[pd.Timestamp, str]]:
+    """(date, label) events for each mapping's paper dates and CVE dates.
+
+    Every label starts with the paper ID so a CVE line names the paper it
+    belongs to. Within one paper, same-day dates share a label (the three
+    BIND CVEs of 2026-07-22, say); two *different* papers' events on the same
+    day (KeyTrap's and the NSEC3 paper's CVEs, both 2024-02-14) stay separate
+    so each label still names one paper.
+    """
+    events: list[tuple[pd.Timestamp, str]] = []
+    for mapping in mappings:
+        kinds_by_date: dict[pd.Timestamp, list[str]] = defaultdict(list)
+        for day, kind in mapping.paper_dates:
+            kinds_by_date[day].append(kind)
+        for day, kinds in kinds_by_date.items():
+            events.append((day, f"{mapping.paper_id} {' + '.join(kinds)}"))
+
+        cves_by_date: dict[pd.Timestamp, dict[str, list[str]]] = defaultdict(
+            lambda: defaultdict(list)
+        )
+        for day, cve, basis in mapping.cves:
+            cves_by_date[day][basis].append(cve)
+        for day, by_basis in cves_by_date.items():
+            parts = [
+                _compact_cve_ids(cves) + _LINK_BASIS_SUFFIX[basis]
+                for basis, cves in by_basis.items()
+            ]
+            events.append((day, f"{mapping.paper_id} → {', '.join(parts)}"))
+    return sorted(events, key=lambda event: event[0])
+
+
+def _compact_cve_ids(cves: Sequence[str]) -> str:
+    """Same-year CVE IDs share their prefix: CVE-2026-10723/13204/13321.
+
+    A vertical label longer than the panel is tall runs off the plot, which
+    three full IDs each followed by "(vendor credit)" already did.
+    """
+    prefixes = {cve.rsplit("-", 1)[0] for cve in cves}
+    if len(cves) > 1 and len(prefixes) == 1:
+        return f"{prefixes.pop()}-" + "/".join(cve.rsplit("-", 1)[1] for cve in cves)
+    return ", ".join(cves)
+
+
+def load_paper_cve_events(path: Path | str | None = None) -> list[tuple[pd.Timestamp, str]]:
+    """cve_papers.json as (date, label) events; see ``paper_cve_events``."""
+    return paper_cve_events(load_paper_cve_mappings(path))
+
+
+def _draw_paper_cve_lanes(
+    ax,
+    mappings: Sequence[PaperCveMapping],
+    window_start: pd.Timestamp,
+    window_end: pd.Timestamp,
+) -> list:
+    """Draw one connector lane per paper near the panel's bottom edge.
+
+    Each lane is a bar from the paper's earliest to latest date (clipped to
+    the plotted window, with an ellipsis on a clipped side), a square at each
+    paper date, an X at each CVE date, and the paper ID at its left end.
+    Returns the ID labels' display-space boxes so event labels nudged down
+    from the top steer around them.
+    """
+    color = EVENT_COLORS["paper_cve"]
+    transform = ax.get_xaxis_transform()  # x in data units, y in axes fraction
+    renderer = ax.figure.canvas.get_renderer()
+    boxes: list = []
+    lane = 0
+    for mapping in mappings:
+        first, last = mapping.span
+        if last < window_start or first > window_end:
+            continue
+        y = PAPER_LANE_BASE + lane * PAPER_LANE_STEP
+        lane += 1
+        lo, hi = max(first, window_start), min(last, window_end)
+        ax.plot([lo, hi], [y, y], transform=transform, color=color, linewidth=1.5,
+                solid_capstyle="butt", scalex=False, scaley=False)
+        for dates, marker in (
+            ([d for d, _ in mapping.paper_dates], "s"),
+            ([d for d, _, _ in mapping.cves], "X"),
+        ):
+            shown = [d for d in dates if window_start <= d <= window_end]
+            if shown:
+                ax.plot(shown, [y] * len(shown), transform=transform, linestyle="none",
+                        marker=marker, markersize=5, color=color, scalex=False, scaley=False)
+        clipped_prefix = "… " if first < window_start else ""
+        text = ax.text(
+            lo, y, f"{clipped_prefix}{mapping.paper_id} ",
+            transform=transform, ha="right", va="center", fontsize=LABEL_FONTSIZE,
+            color=color, fontweight="bold",
+        )
+        boxes.append(text.get_window_extent(renderer=renderer))
+        if last > window_end:
+            ax.text(hi, y, " …", transform=transform, ha="left", va="center",
+                    fontsize=LABEL_FONTSIZE, color=color)
+    return boxes
+
+
 #: Shorthands accepted wherever event categories are chosen by name.
 EVENT_ALIASES: dict[str, tuple[str, ...]] = {
     "all": tuple(EVENT_COLORS),
@@ -375,6 +575,7 @@ def plot_tld_timeline(
     cve_min_severity: str = "CRITICAL",
     positive_sentiments_path: Path | str | None = None,
     negative_sentiments_path: Path | str | None = None,
+    paper_cves_path: Path | str | None = None,
     out_path: Path | str | None = None,
 ) -> Path:
     """Plot DS/DNSKEY/RRSIG prevalence over time for one TLD, events marked.
@@ -400,6 +601,10 @@ def plot_tld_timeline(
     window_start, window_end = tld_df["month"].min(), tld_df["month"].max()
     span_months = max(len(tld_df), 1)
 
+    paper_cve_mappings = (
+        load_paper_cve_mappings(paper_cves_path) if "paper_cve" in selected else []
+    )
+
     # One combined, time-sorted list across every category, so the height
     # staggering below (which exists to keep close-together labels legible)
     # sees all of them together rather than restarting per category.
@@ -410,6 +615,7 @@ def plot_tld_timeline(
         "cve": lambda: load_cve_events(cve_path, min_severity=cve_min_severity),
         "sentiment_positive": lambda: load_positive_sentiment_events(positive_sentiments_path),
         "sentiment_negative": lambda: load_negative_sentiment_events(negative_sentiments_path),
+        "paper_cve": lambda: paper_cve_events(paper_cve_mappings),
     }
     categorized: list[tuple[pd.Timestamp, str, str]] = [
         (when, label, category)
@@ -457,7 +663,10 @@ def plot_tld_timeline(
     for ax in axes:
         bottom, top = ax.get_ylim()
         step = LABEL_NUDGE_FRACTION * (top - bottom)
-        placed_boxes: list = []
+        # Lanes first, so labels nudged down from the top avoid their IDs.
+        placed_boxes: list = _draw_paper_cve_lanes(
+            ax, paper_cve_mappings, window_start, window_end
+        )
         for when, label, category in categorized:
             color = EVENT_COLORS[category]
             ax.axvline(when, color=color, linestyle="--", linewidth=0.8, alpha=0.7)

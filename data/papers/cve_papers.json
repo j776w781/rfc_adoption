@@ -1,0 +1,118 @@
+{
+  "description": "Academic papers on DNSSEC attacks/flaws and the CVEs they correspond to, for timeline overlays. Each paper carries its own dates (preprint, venue publication) and each CVE its NVD publication date, so the paper-to-CVE lag can be plotted.",
+  "generated": "2026-12-02",
+  "link_basis_values": {
+    "named_in_paper": "The paper's own text (abstract/body) names the CVE.",
+    "vendor_credit": "A vendor advisory credits one or more of the paper's authors for the CVE, but neither side cites the other.",
+    "unverified": "Proposed link with no supporting source yet."
+  },
+  "papers": [
+    {
+      "paper_id": "KeyTrap",
+      "title": "The Harder You Try, The Harder You Fail: The KeyTrap Denial-of-Service Algorithmic Complexity Attacks on DNSSEC",
+      "authors": ["Elias Heftrig", "Haya Schulmann", "Niklas Vogel", "Michael Waidner"],
+      "venue": "ACM CCS 2024",
+      "preprint_date": "2024-06-05",
+      "publication_date": "2024-10-14",
+      "publication_date_note": "First day of ACM CCS 2024; matches the 'KeyTrap Paper' entry in data/sentiments/negative_sentiments.json.",
+      "disclosure_date": "2023-11-02",
+      "disclosure_date_note": "Vendor disclosure date stated in the arXiv abstract.",
+      "links": [
+        "https://dl.acm.org/doi/abs/10.1145/3658644.3670389",
+        "https://arxiv.org/abs/2406.03133"
+      ],
+      "cves": [
+        {
+          "cve": "CVE-2023-50387",
+          "published": "2024-02-14",
+          "severity": "HIGH",
+          "cvss": 7.5,
+          "link_basis": "named_in_paper",
+          "evidence": "arXiv abstract names CVE-2023-50387 as the umbrella CVE for the KeyTrap vulnerabilities.",
+          "links": ["https://access.redhat.com/security/cve/cve-2023-50387"]
+        }
+      ]
+    },
+    {
+      "paper_id": "NSEC3-Encloser",
+      "title": "Attacking with Something That Does Not Exist: 'Proof of Non-Existence' Can Exhaust DNS Resolver CPU",
+      "authors": ["Olivia Gruza", "Elias Heftrig", "Oliver Jacobsen", "Haya Schulmann", "Niklas Vogel", "Michael Waidner"],
+      "authors_complete": false,
+      "authors_note": "Names shown on the arXiv abstract page; the page indicates the full author list may be longer.",
+      "venue": "Submitted to USENIX WOOT '24 (acceptance not confirmed)",
+      "preprint_date": "2024-03-22",
+      "publication_date": null,
+      "links": ["https://arxiv.org/abs/2403.15233"],
+      "cves": [
+        {
+          "cve": "CVE-2023-50868",
+          "published": "2024-02-14",
+          "severity": "HIGH",
+          "cvss": 7.5,
+          "link_basis": "named_in_paper",
+          "evidence": "arXiv abstract says the NSEC3 resource-exhaustion issue was assigned CVE-2023-50868 in February 2024."
+        }
+      ]
+    },
+    {
+      "paper_id": "DNSSEC-Formal-Proof",
+      "title": "Proving DNSSEC Correctness: A Formal Approach to Secure Domain Name Resolution",
+      "authors": ["Qifan Zhang", "Zilin Shen", "Imtiaz Karim", "Elisa Bertino", "Zhou Li"],
+      "venue": null,
+      "preprint_date": "2025-12-12",
+      "publication_date": null,
+      "links": ["https://arxiv.org/html/2512.11431v1"],
+      "cves": [
+        {
+          "cve": "CVE-2026-13204",
+          "published": "2026-07-22",
+          "severity": "HIGH",
+          "cvss": 7.5,
+          "link_basis": "vendor_credit",
+          "evidence": "ISC advisory credits 'Qifan Zhang of Palo Alto Networks' (paper's first author). Advisory does not cite the paper; paper v1 predates the CVE and does not name it.",
+          "links": ["https://kb.isc.org/docs/cve-2026-13204"]
+        },
+        {
+          "cve": "CVE-2026-13321",
+          "published": "2026-07-22",
+          "severity": "HIGH",
+          "cvss": 8.6,
+          "link_basis": "vendor_credit",
+          "evidence": "ISC advisory credits 'Qifan Zhang of Palo Alto Networks' (paper's first author). Advisory does not cite the paper; paper v1 predates the CVE and does not name it.",
+          "links": ["https://kb.isc.org/docs/cve-2026-13321"]
+        },
+        {
+          "cve": "CVE-2026-10723",
+          "published": "2026-07-22",
+          "severity": "MEDIUM",
+          "cvss": 6.8,
+          "link_basis": "vendor_credit",
+          "evidence": "ISC advisory credits 'Qifan Zhang of Palo Alto Networks' (paper's first author). Advisory does not cite the paper; paper v1 predates the CVE and does not name it.",
+          "links": ["https://kb.isc.org/docs/cve-2026-10723"]
+        }
+      ]
+    },
+    {
+      "paper_id": "Algorithm-Agility",
+      "title": "Poster: The Unintended Consequences of Algorithm Agility in DNSSEC",
+      "authors": ["Elias Heftrig", "Haya Shulman", "Michael Waidner"],
+      "venue": "ACM CCS 2022 (poster)",
+      "preprint_date": "2022-05-21",
+      "publication_date": "2022-11-07",
+      "publication_date_note": "First day of ACM CCS 2022 (proceedings pp. 3363-3365).",
+      "links": [
+        "https://arxiv.org/pdf/2205.10608",
+        "https://doi.org/10.1145/3548606.3563517"
+      ],
+      "cves": []
+    }
+  ],
+  "rejected_mappings": [
+    {
+      "paper_id": "Algorithm-Agility",
+      "cve": "CVE-2022-27950",
+      "reason": "NVD: Linux kernel memory leak in drivers/hid/hid-elo.c (CWE-401), unrelated to DNS. Paper does not mention it. Likely LLM-hallucinated mapping.",
+      "checked": "2026-12-02"
+    }
+  ]
+}
