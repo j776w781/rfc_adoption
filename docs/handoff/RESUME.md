@@ -1,5 +1,8 @@
 # Resume point -- software-timelines-v2 (written 2026-09-28, session hit its usage limit)
 
+> **Start here instead (2026-10-04): `docs/handoff/10_handoff_next_agent.md`** -- full-run results, the open NSEC3 2024-25 gap, owner preferences, next steps.
+
+
 ## What this branch is doing
 
 Staged pipeline, one fresh agent per stage, handoff files between stages:
