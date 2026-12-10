@@ -237,3 +237,6 @@ out/software_repos/
 
 # session working directory, not part of the project
 .claude/
+
+# NAS stats exports (scripts/nas/export_stats.py): commit the folder, not the archive of it.
+exports/**/*.tar.gz
