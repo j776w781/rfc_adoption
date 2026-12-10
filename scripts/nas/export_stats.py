@@ -16,9 +16,13 @@ outputs, and writes a folder of CSV/JSON plus SUMMARY.md that can be committed o
     python scripts/nas/export_stats.py --run-dir /path/to/openintel_full
     python scripts/nas/export_stats.py --server-run DIR --panel-run DIR
 
+    # run from a separate worktree of this branch, reading your usual checkout
+    python scripts/nas/export_stats.py --host-repo /path/to/your/rfc_adoption
+
 Which run is read: --server-run/--panel-run, else DNSSEC_SERVER_RUN/DNSSEC_PANEL_RUN, else
 <run-dir>/server and <run-dir>/panel (run-dir defaults to out/openintel_full, the default of
-scripts/run_openintel_full.py).
+scripts/run_openintel_full.py). Relative paths are read from --host-repo, the checkout that holds the
+run (default: this checkout).
 
 Blocks (all by default; pick with --block, drop with --skip). One block failing never stops the
 others; its traceback goes to errors/<block>.txt and SUMMARY.md says so.
@@ -32,6 +36,10 @@ others; its traceback goes to errors/<block>.txt and SUMMARY.md says so.
     events      papers / blogs / RFCs vs adoption (scripts/events_vs_adoption.py) and metric agreement
     phase7      copies out/analysis/software_vs_adoption* and prevalence_metrics*, checks which run made them
     timelines   copies the two monthly tables themselves, so anything else can be recomputed off the NAS
+    host        what exists on the host and not in git: the per-TLD prevalence tables the timeline charts
+                are drawn from (copied), a file list of out/ and reporting/ (names, sizes, Parquet columns;
+                no contents), the run folder's small reports, git state, unpushed commits, the diff of
+                uncommitted changes and copies of small untracked source files. Nothing with domain names.
 
 Output: exports/nas_stats/<YYYY-MM-DD>/ and the same folder as a .tar.gz next to it.
 """
@@ -44,6 +52,7 @@ import io
 import json
 import os
 import platform
+import re
 import shutil
 import socket
 import subprocess
@@ -61,7 +70,8 @@ SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(ROOT / "src"))
 
-BLOCKS = ("inputs", "coverage", "adoption", "nsec3", "algorithms", "stages", "events", "phase7", "timelines")
+BLOCKS = ("inputs", "coverage", "adoption", "nsec3", "algorithms", "stages", "events", "phase7", "timelines",
+          "host")
 SCHEMA_VERSION = 1
 PANEL = "_pooled-afrinic-arin"
 
@@ -90,6 +100,25 @@ ALGO_DIMS = ("algorithm_dnskey", "algorithm_ds", "algorithm_rrsig", "digest_type
 PHASE7_FILES = ("software_vs_adoption.json", "software_vs_adoption*.csv", "prevalence_metrics.csv",
                 "prevalence_metrics.json")
 STAGE_PARTIAL_PCT, STAGE_COMMON_PCT, STAGE_MIN_NAMES = 1.0, 10.0, 10   # data/analysis_config.json
+
+# host block: what is on the host and not in git
+HOST_SCAN_DIRS = ("out", "reporting")
+HOST_SUMMARISE = {".git", "__pycache__", ".ipynb_checkpoints", "node_modules", ".venv", "venv",
+                  "checkpoints", "corpus", "spill", "shards", "exports"}   # counted, not listed
+HOST_DIR_FILE_LIMIT = 300          # a folder with more files than this directly in it is counted, not listed
+HOST_LIST_LIMIT = 50_000           # stop listing files after this many
+HOST_COUNT_LIMIT = 100_000         # stop counting a summarised folder after this many files
+SOURCE_DIRS = ("src", "scripts", "notebooks", "data", "docs", "tests", "reporting")
+SOURCE_EXT = {".py", ".ipynb", ".sh", ".ps1", ".bat", ".md", ".txt", ".json", ".csv", ".toml", ".yaml",
+              ".yml", ".cfg", ".ini"}
+SOURCE_MAX_BYTES = 1_000_000
+PATCH_MAX_BYTES = 5_000_000
+RUN_FILE_MAX_BYTES = 5_000_000
+PREVALENCE_COLS = {"tld", "month", "ds_prevalence"}        # parallel_effort `rollup` output
+PREVALENCE_MAX_BYTES = 50_000_000
+IDENTITY_COLS = {"domain", "domain_name", "query_name", "name", "qname", "fqdn", "zone"}   # never copied
+SECRETISH = re.compile(r"(^|/)\.env|secret|token|credential|passw|api[_-]?key|id_rsa|\.pem$|\.key$|\.pfx$|\.p12$",
+                       re.I)
 
 
 # ------------------------------------------------------------------ helpers --
@@ -148,10 +177,11 @@ def _json_default(o):
     return str(o)
 
 
-def _git(*args) -> str | None:
+def _git(*args, repo: Path | None = None, strip: bool = True, timeout: int = 60) -> str | None:
     try:
-        return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True,
-                              timeout=30, check=True).stdout.strip()
+        out = subprocess.run(["git", "-C", str(repo or ROOT), *args], capture_output=True, text=True,
+                             timeout=timeout, check=True).stdout
+        return out.strip() if strip else out
     except Exception:  # noqa: BLE001  (git missing or not a checkout: record None)
         return None
 
@@ -222,8 +252,11 @@ class Ctx:
     def __init__(self, a: argparse.Namespace):
         self.args = a
         self.out = Path(a.out)
+        self.host_repo = host_repo(a)
         self.server_path, self.panel_path = resolve_runs(a)
         self.analysis_dir = Path(a.analysis_dir)
+        if not self.analysis_dir.is_absolute():
+            self.analysis_dir = self.host_repo / self.analysis_dir
         self.facts: dict = {}            # block -> facts for SUMMARY.md
         self._srv = self._pan = None
 
@@ -244,17 +277,23 @@ def _as_parquet(p: Path) -> Path:
     return p if p.suffix == ".parquet" else p / "timeline_monthly.parquet"
 
 
+def host_repo(a: argparse.Namespace) -> Path:
+    """The checkout that holds the run and its analysis outputs (default: this one)."""
+    return Path(a.host_repo).expanduser().resolve() if getattr(a, "host_repo", None) else ROOT
+
+
 def resolve_runs(a: argparse.Namespace) -> tuple[Path, Path]:
+    base = host_repo(a)
     run_dir = Path(a.run_dir)
     if not run_dir.is_absolute():
-        run_dir = ROOT / run_dir
+        run_dir = base / run_dir
     srv = a.server_run or os.environ.get("DNSSEC_SERVER_RUN", "").strip() or str(run_dir / "server")
     pan = a.panel_run or os.environ.get("DNSSEC_PANEL_RUN", "").strip() or str(run_dir / "panel")
     out = []
     for raw in (srv, pan):
         p = Path(raw)
         if not p.is_absolute():
-            p = ROOT / p
+            p = base / p
         out.append(_as_parquet(p).resolve())
     return out[0], out[1]
 
@@ -529,7 +568,7 @@ def block_events(ctx: Ctx) -> dict:
 
 
 def block_phase7(ctx: Ctx) -> dict:
-    src = ctx.analysis_dir if ctx.analysis_dir.is_absolute() else ROOT / ctx.analysis_dir
+    src = ctx.analysis_dir
     dst = ctx.out / "phase7"
     dst.mkdir(parents=True, exist_ok=True)
     copied = []
@@ -543,7 +582,7 @@ def block_phase7(ctx: Ctx) -> dict:
         inputs = json.loads(j.read_text("utf-8")).get("inputs", {})
         def norm(x):  # noqa: E306
             p = Path(x)
-            return (p if p.is_absolute() else ROOT / p).resolve()
+            return (p if p.is_absolute() else ctx.host_repo / p).resolve()
         made = {k: str(norm(v)) for k, v in inputs.items()}
         prov.update({"made_from": made, "this_export_reads": {"server_run": str(ctx.server_path),
                                                               "panel_run": str(ctx.panel_path)}})
@@ -569,9 +608,231 @@ def block_timelines(ctx: Ctx) -> dict:
     return out
 
 
+def _rel(p: Path, base: Path) -> str:
+    try:
+        return p.relative_to(base).as_posix()
+    except ValueError:
+        return str(p)
+
+
+def _mtime(p: Path) -> str | None:
+    with contextlib.suppress(OSError):
+        return datetime.fromtimestamp(p.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
+    return None
+
+
+def _columns(p: Path) -> tuple[int | None, list[str] | None]:
+    """(rows, columns) from a Parquet footer or a CSV header line; reads no data."""
+    try:
+        if p.suffix == ".parquet":
+            import pyarrow.parquet as pq
+            f = pq.ParquetFile(p)
+            return f.metadata.num_rows, list(f.schema_arrow.names)
+        if p.suffix == ".csv":
+            with p.open("r", encoding="utf-8", errors="replace") as fh:
+                return None, [c.strip().strip('"') for c in fh.readline().rstrip("\r\n").split(",")]
+    except Exception:  # noqa: BLE001
+        pass
+    return None, None
+
+
+def _folder_summary(d: Path, base: Path, recursive: bool = True) -> dict:
+    n = size = 0
+    newest = 0.0
+    exts: dict = {}
+    it = d.rglob("*") if recursive else d.iterdir()
+    try:
+        for p in it:
+            if n >= HOST_COUNT_LIMIT:
+                break
+            with contextlib.suppress(OSError):
+                if p.is_file():
+                    st = p.stat()
+                    n += 1
+                    size += st.st_size
+                    newest = max(newest, st.st_mtime)
+                    exts[p.suffix or "(none)"] = exts.get(p.suffix or "(none)", 0) + 1
+    except OSError:
+        pass
+    top = ", ".join(f"{k} {v}" for k, v in sorted(exts.items(), key=lambda kv: -kv[1])[:5])
+    return {"path": _rel(d, base) + "/", "kind": "folder_counted", "files": n, "bytes": size,
+            "modified_utc": datetime.fromtimestamp(newest, timezone.utc).isoformat(timespec="seconds")
+            if newest else None,
+            "note": ("at least " if n >= HOST_COUNT_LIMIT else "") + f"{n} files; {top}"
+                    + ("" if recursive else " (files directly in it; subfolders listed separately)")}
+
+
+def _scan(root: Path, base: Path, budget: list) -> list[dict]:
+    rows: list[dict] = []
+    if not root.is_dir():
+        return rows
+    for dirpath, dirnames, filenames in os.walk(root):
+        d = Path(dirpath)
+        keep = []
+        for name in sorted(dirnames):
+            if name in HOST_SUMMARISE or name.endswith(".git"):
+                rows.append(_folder_summary(d / name, base))
+            else:
+                keep.append(name)
+        dirnames[:] = keep
+        if len(filenames) > HOST_DIR_FILE_LIMIT:
+            rows.append(_folder_summary(d, base, recursive=False))
+            continue
+        for fn in sorted(filenames):
+            if budget[0] <= 0:
+                rows.append({"path": _rel(d, base) + "/", "kind": "stopped",
+                             "note": f"listing stopped after {HOST_LIST_LIMIT} files"})
+                return rows
+            budget[0] -= 1
+            p = d / fn
+            with contextlib.suppress(OSError):
+                n, cols = _columns(p) if p.suffix in (".parquet", ".csv") else (None, None)
+                rows.append({"path": _rel(p, base), "kind": "file", "bytes": p.stat().st_size,
+                             "modified_utc": _mtime(p), "rows": n,
+                             "columns": " ".join(cols[:80]) if cols else None})
+    return rows
+
+
+def _status_paths(porcelain: str | None) -> tuple[list[str], list[str]]:
+    """(changed tracked paths, untracked paths) from `git status --porcelain=v1 -uall`."""
+    changed, untracked = [], []
+    for line in (porcelain or "").splitlines():
+        if len(line) < 4:
+            continue
+        code, path = line[:2], line[3:]
+        if " -> " in path:
+            path = path.split(" -> ", 1)[1]
+        path = path.strip().strip('"')
+        (untracked if code == "??" else changed).append(path)
+    return changed, untracked
+
+
+def block_host(ctx: Ctx) -> dict:
+    repo, dst = ctx.host_repo, ctx.out / "host"
+    dst.mkdir(parents=True, exist_ok=True)
+    facts: dict = {"repo": str(repo)}
+
+    # 1. git state of the checkout that holds the run
+    porcelain = _git("status", "--porcelain=v1", "-uall", repo=repo, strip=False)
+    changed, untracked = _status_paths(porcelain)
+    unpushed = (_git("log", "--branches", "--not", "--remotes", "--date=short",
+                     "--format=%h %ad %an %s", "-n", "300", repo=repo) or "").splitlines()
+    state = {"repo": str(repo), "branch": _git("rev-parse", "--abbrev-ref", "HEAD", repo=repo),
+             "head": _git("log", "-1", "--date=short", "--format=%H %ad %an %s", repo=repo),
+             "branches": (_git("for-each-ref", "--format=%(refname:short) %(upstream:short) %(upstream:track)",
+                               "refs/heads", repo=repo) or "").splitlines(),
+             "remotes": (_git("remote", "-v", repo=repo) or "").splitlines(),
+             "unpushed_commits": unpushed, "changed_tracked": changed,
+             "untracked_count": len(untracked), "untracked": untracked[:5000],
+             "diff_stat": _git("diff", "HEAD", "--stat", repo=repo)}
+    write_json(state, dst / "git_state.json")
+    facts.update(branch=state["branch"], head=state["head"], unpushed=len(unpushed),
+                 changed=len(changed), untracked=len(untracked))
+
+    # 2. the diff of uncommitted source changes (run outputs left out; they are copied elsewhere)
+    patch = _git("diff", "HEAD", "--", ".", ":(exclude)out", ":(exclude)reporting", ":(exclude)exports",
+                 repo=repo, strip=False) or ""
+    if len(patch.encode()) <= PATCH_MAX_BYTES:
+        (dst / "uncommitted.patch").write_text(patch, encoding="utf-8")
+        facts["patch"] = f"{len(patch.encode()) / 1e3:.0f} KB"
+    else:
+        facts["patch"] = f"not written: {len(patch.encode()) / 1e6:.1f} MB (see diff_stat in git_state.json)"
+
+    # 3. small untracked source files (scripts, notebooks, small data) that exist only here
+    copied, skipped = [], []
+    for rel in untracked:
+        p = repo / rel
+        top = rel.split("/", 1)[0]
+        why = None
+        if top not in SOURCE_DIRS:
+            why = "not a source folder"
+        elif SECRETISH.search(rel):
+            why = "name looks like a secret"
+        elif p.suffix.lower() not in SOURCE_EXT:
+            why = f"type {p.suffix or '(none)'}"
+        elif not p.is_file():
+            why = "not a file"
+        elif p.stat().st_size > SOURCE_MAX_BYTES:
+            why = f"{p.stat().st_size / 1e6:.1f} MB"
+        if why:
+            if top in SOURCE_DIRS:
+                skipped.append({"path": rel, "reason": why})
+            continue
+        (dst / "untracked" / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(p, dst / "untracked" / rel)
+        copied.append(rel)
+    write_csv(pd.DataFrame(skipped, columns=["path", "reason"]), dst / "untracked_skipped.csv")
+    facts.update(copied=len(copied), skipped=len(skipped))
+
+    # 4. what is in out/ and reporting/ (and the run folder, if it sits elsewhere): names, sizes, columns
+    budget = [HOST_LIST_LIMIT]
+    roots = [repo / d for d in HOST_SCAN_DIRS]
+    for p in {ctx.server_path.parent.parent, ctx.panel_path.parent}:
+        if not any(p == r or r in p.parents for r in roots):
+            roots.append(p)
+    files: list[dict] = []
+    for p in sorted(repo.glob("*.parquet")) + sorted(repo.glob("*.csv")):   # tables saved in the repo root
+        n, cols = _columns(p)
+        files.append({"path": _rel(p, repo), "kind": "file", "bytes": p.stat().st_size,
+                      "modified_utc": _mtime(p), "rows": n, "columns": " ".join(cols[:80]) if cols else None})
+    for r in roots:
+        files += _scan(r, repo, budget)
+    fdf = pd.DataFrame(files, columns=["path", "kind", "bytes", "files", "modified_utc", "rows", "columns", "note"])
+    write_csv(fdf, dst / "files.csv")
+    facts.update(files_listed=int((fdf.kind == "file").sum()), folders_counted=int((fdf.kind != "file").sum()))
+
+    # 5. the run folder's own small reports (summary.md, analysis_bundle.json, warnings, ...)
+    run_copied = []
+    for name, d in (("server", ctx.server_path.parent), ("panel", ctx.panel_path.parent)):
+        for p in sorted(d.glob("*")):
+            if p.is_file() and p.suffix in (".json", ".md", ".csv", ".txt") and p.stat().st_size <= RUN_FILE_MAX_BYTES:
+                (dst / "run_files" / name).mkdir(parents=True, exist_ok=True)
+                shutil.copy2(p, dst / "run_files" / name / p.name)
+                run_copied.append(f"{name}/{p.name}")
+    facts["run_files"] = run_copied
+
+    # 6. the per-(tld, month) prevalence tables behind the timeline charts (parallel_effort `rollup`)
+    cands: list[Path] = []
+    for f in files:
+        if f["kind"] == "file" and f.get("columns"):
+            cols = set(f["columns"].split(" "))
+            if PREVALENCE_COLS <= cols and not (IDENTITY_COLS & cols):
+                cands.append(Path(f["path"]) if Path(f["path"]).is_absolute() else repo / f["path"])
+    for extra in ctx.args.prevalence or []:
+        q = Path(extra).expanduser()
+        cands.append(q if q.is_absolute() else repo / q)
+    parquet_stems = {(c.parent, c.stem) for c in cands if c.suffix == ".parquet"}
+    prev = []
+    for c in dict.fromkeys(cands):
+        if c.suffix == ".csv" and (c.parent, c.stem) in parquet_stems:
+            continue                       # the --csv copy of a Parquet we already take
+        rec = {"path": _rel(c, repo)}
+        try:
+            _, cols = _columns(c)
+            if cols and IDENTITY_COLS & set(cols):
+                rec["status"] = "not copied: has a domain-name column"
+            elif c.stat().st_size > PREVALENCE_MAX_BYTES:
+                rec["status"] = f"not copied: {c.stat().st_size / 1e6:.0f} MB"
+            else:
+                name = re.sub(r"[^A-Za-z0-9._-]+", "__", _rel(c, repo)).strip("_")
+                (dst / "prevalence").mkdir(parents=True, exist_ok=True)
+                shutil.copy2(c, dst / "prevalence" / name)
+                df = pd.read_parquet(c) if c.suffix == ".parquet" else pd.read_csv(c)
+                rec.update(status="copied", file=f"host/prevalence/{name}", rows=int(len(df)),
+                           tlds=sorted(map(str, df["tld"].unique())) if "tld" in df else None,
+                           months=[str(df["month"].min()), str(df["month"].max())] if "month" in df else None,
+                           modified_utc=_mtime(c))
+        except Exception as e:  # noqa: BLE001
+            rec["status"] = f"not copied: {type(e).__name__}: {e}"
+        prev.append(rec)
+    write_json(prev, dst / "prevalence_tables.json")
+    facts["prevalence"] = prev
+    return facts
+
+
 RUNNERS = {"inputs": block_inputs, "coverage": block_coverage, "adoption": block_adoption, "nsec3": block_nsec3,
            "algorithms": block_algorithms, "stages": block_stages, "events": block_events, "phase7": block_phase7,
-           "timelines": block_timelines}
+           "timelines": block_timelines, "host": block_host}
 
 
 # ------------------------------------------------------------------- summary --
@@ -667,6 +928,29 @@ def write_summary(ctx: Ctx, status: dict) -> Path:
                   "`python scripts/run_openintel_full.py --main ... --step analyses` before quoting them."), ""]
     if "timelines" in f:
         L += ["## Monthly tables copied", ""] + [f"- {k}: {v}" for k, v in f["timelines"].items()] + [""]
+    if "host" in f:
+        h = f["host"]
+        L += ["## The host checkout (what is not in git)", "",
+              f"- `{h['repo']}` on branch `{h.get('branch')}`, last commit {h.get('head')}.",
+              f"- {h.get('unpushed', 0)} local commits not on GitHub; {h.get('changed', 0)} changed tracked files; "
+              f"{h.get('untracked', 0)} untracked files. Details: `host/git_state.json`; "
+              f"diff of source changes: `host/uncommitted.patch` ({h.get('patch')}).",
+              f"- Copied {h.get('copied', 0)} small untracked source files to `host/untracked/` "
+              f"({h.get('skipped', 0)} skipped, see `host/untracked_skipped.csv`). "
+              "**Look through `host/untracked/` and delete anything private before committing this folder.**",
+              f"- File list of out/ and reporting/: `host/files.csv` ({h.get('files_listed', 0)} files, "
+              f"{h.get('folders_counted', 0)} large folders counted, not listed). Names and sizes only.",
+              f"- Run-folder reports copied: {', '.join(h.get('run_files', [])) or 'none'}."]
+        prev = h.get("prevalence", [])
+        if prev:
+            L.append("- Per-TLD prevalence tables (the input of the timeline charts):")
+            L += [f"  - `{p['path']}`: {p.get('status')}"
+                  + (f", {p.get('rows')} rows, months {p.get('months')}, TLDs {', '.join(p.get('tlds') or [])}"
+                     if p.get("status") == "copied" else "") for p in prev]
+        else:
+            L.append("- No per-TLD prevalence table found. If the timeline charts were made from one, "
+                     "rerun with `--block host --prevalence PATH`.")
+        L.append("")
     errs = [b for b, s in status.items() if s["status"] != "ok"]
     if errs:
         L += ["## Failed blocks", "", "Tracebacks are in `errors/`. Everything else in this folder is still valid.", ""]
@@ -684,6 +968,12 @@ def parse_args(argv=None) -> argparse.Namespace:
     p.add_argument("--server-run", default=None, help="Server run folder or its timeline_monthly.parquet.")
     p.add_argument("--panel-run", default=None, help="Panel run folder or its timeline_monthly.parquet.")
     p.add_argument("--analysis-dir", default="out/analysis", help="Where the Phase 7 outputs are.")
+    p.add_argument("--host-repo", default=None,
+                   help="The checkout that holds the run (default: this one). Use it when running from a "
+                        "separate worktree of this branch; relative paths are read from it.")
+    p.add_argument("--prevalence", action="append", default=[],
+                   help="A per-TLD prevalence table (parallel_effort `rollup` output) to copy, if the "
+                        "automatic search does not find it.")
     p.add_argument("--out", default=None, help="Output folder (default exports/nas_stats/<date>).")
     p.add_argument("--block", action="append", choices=BLOCKS, default=[], help="Run only these blocks.")
     p.add_argument("--skip", action="append", choices=BLOCKS, default=[], help="Leave these blocks out.")
@@ -708,8 +998,8 @@ def check(ctx: Ctx) -> int:
               f"months {t.month.min()}..{t.month.max()})")
         for (src, basis), g in t.groupby(["source", "basis"]):
             print(f"            {basis:9s} {src:22s} {g.month.min()}..{g.month.max()}")
-    a = ctx.analysis_dir if ctx.analysis_dir.is_absolute() else ROOT / ctx.analysis_dir
-    j = a / "software_vs_adoption.json"
+    print(f"host repo: {ctx.host_repo} (branch {_git('rev-parse', '--abbrev-ref', 'HEAD', repo=ctx.host_repo)})")
+    j = ctx.analysis_dir / "software_vs_adoption.json"
     if j.exists():
         print(f"[found]   Phase 7 output {j}, made from {json.loads(j.read_text('utf-8')).get('inputs')}")
     else:

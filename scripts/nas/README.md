@@ -11,7 +11,9 @@ The full OpenINTEL run, with every TLD up to 2026-09 and .fr, exists only on the
 - **It writes** one folder of CSV and JSON plus `SUMMARY.md`.
 - **It does not touch** the raw corpus. It changes nothing in the run.
 
-## What to run (on the NAS host, from the repo root)
+## What to run (on the NAS host)
+
+**A. If your checkout has no uncommitted changes**, from the repo root:
 
 ```bash
 git fetch origin && git switch organize-nas-stats   # this branch
@@ -19,9 +21,21 @@ git fetch origin && git switch organize-nas-stats   # this branch
 # 1. Does it find the run? (reads only the column headers, writes nothing)
 python scripts/nas/export_stats.py --check
 
-# 2. Export (a few minutes; the papers/blogs test is the slow part)
+# 2. Export (a few minutes)
 python scripts/nas/export_stats.py
 ```
+
+**B. If you have local changes you don't want to touch**, run it from a separate worktree and point it at your usual checkout. Your checkout, its branch and its files stay as they are:
+
+```bash
+cd /path/to/your/rfc_adoption
+git fetch origin && git worktree add ../rfc_adoption_nas origin/organize-nas-stats
+cd ../rfc_adoption_nas
+python scripts/nas/export_stats.py --host-repo /path/to/your/rfc_adoption --check
+python scripts/nas/export_stats.py --host-repo /path/to/your/rfc_adoption
+```
+
+`--host-repo` tells the script where the run, `out/analysis` and your timeline tables are. When you are done, `git worktree remove ../rfc_adoption_nas` deletes the worktree.
 
 If the run is not in `out/openintel_full/`, point the script at it with one of these:
 
@@ -33,11 +47,16 @@ If the run is not in `out/openintel_full/`, point the script at it with one of t
 
 ## Sending it back
 
-The output goes to `exports/nas_stats/<date>/`, with a `.tar.gz` of the same folder next to it. Send it back in one of two ways:
+The output goes to `exports/nas_stats/<date>/`, with a `.tar.gz` of the same folder next to it.
+
+**Before sending, look through `host/untracked/`.** It holds copies of your small untracked scripts and data files (see the table below). Delete anything you don't want shared.
+
+Then send it back in one of two ways:
 
 - **Commit the folder to this branch.** It is a few MB. The `.tar.gz` is gitignored.
   ```bash
-  git add exports/nas_stats/<date> && git commit -m "NAS stats export <date>" && git push
+  git add exports/nas_stats/<date> && git commit -m "NAS stats export <date>"
+  git push origin HEAD:organize-nas-stats
   ```
 - **Or send the `.tar.gz`** any way that works.
 
@@ -62,6 +81,7 @@ Send the folder anyway.
 | `events/` | Papers, blogs and RFCs vs adoption on the full run (`scripts/events_vs_adoption.py`): tests, per-event values, metric agreement, verdict agreement | Repeats the "first look" with the 2024–26 papers inside the data window. |
 | `phase7/` | Copies of `out/analysis/software_vs_adoption*` and `prevalence_metrics*`, plus `provenance.json` | The full-run Phase 7 numbers, with a check that they were built from this run. |
 | `timelines/` | The two monthly tables themselves | Everything else can then be recomputed here, without the NAS. |
+| `host/` | The per-TLD prevalence tables your timeline charts are drawn from (`parallel_effort rollup` output, found by their columns); a list of the files in `out/` and `reporting/` (names, sizes, Parquet columns, no contents); the run folder's small reports; git state, local commits not on GitHub, the diff of uncommitted source changes and copies of small untracked scripts | Lets us redraw your timelines with the 69-RFC list and check your prevalence against ours, without asking you again. Tables with a domain-name column are never copied. If your table isn't found, add `--prevalence PATH`. |
 
 ## Checked against the laptop copy
 

@@ -151,3 +151,51 @@ def test_shares_equal_phase7_series(ex, monkeypatch):
             pd.testing.assert_series_equal(mine, ref[0], check_names=False)
             checked += 1
     assert checked >= 19      # 3 counts x 6 TLDs (+ fed.us) + the reverse panel
+
+
+def _git(repo, *args):
+    import subprocess
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+                   check=True, capture_output=True)
+
+
+def test_host_block(ex, synthetic_run):
+    """The host block finds the per-TLD prevalence table, copies small untracked scripts, and never
+    copies a table with domain names or a file named like a secret."""
+    repo = synthetic_run / "host"
+    (repo / "scripts").mkdir(parents=True)
+    (repo / "scripts/tracked.py").write_text("x = 1\n")
+    _git(repo, "init", "-q")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-q", "-m", "init")
+    (repo / "scripts/tracked.py").write_text("x = 2\n")                 # an uncommitted change
+    (repo / "scripts/regen_timelines.py").write_text("print('regen')\n")  # exists only on the host
+    (repo / "scripts/.env").write_text("TOKEN=abc\n")
+    (repo / "out/rollup").mkdir(parents=True)
+    pd.DataFrame({"tld": ["se", "se"], "month": ["2024-01", "2024-02"], "n_domains": [10, 10],
+                  "ds_count": [5, 6], "ds_prevalence": [0.5, 0.6]}).to_parquet(repo / "out/rollup/tld_month.parquet")
+    pd.DataFrame({"tld": ["se"], "month": ["2024-01"], "ds_prevalence": [1.0],
+                  "domain": ["example.se"]}).to_parquet(repo / "out/with_names.parquet")
+    (repo / "out/checkpoints").mkdir()
+    for i in range(3):
+        (repo / f"out/checkpoints/day{i}.parquet").write_bytes(b"x")
+
+    out = synthetic_run / "export_host"
+    rc = ex.main(["--host-repo", str(repo), "--run-dir", str(synthetic_run / "run"), "--out", str(out),
+                  "--no-tar", "--block", "host"])
+    assert rc == 0
+    h = out / "host"
+    prev = json.loads((h / "prevalence_tables.json").read_text())
+    assert [p["path"] for p in prev] == ["out/rollup/tld_month.parquet"]
+    assert prev[0]["status"] == "copied" and prev[0]["rows"] == 2 and prev[0]["tlds"] == ["se"]
+    assert (h / "prevalence/out__rollup__tld_month.parquet").exists()
+    assert (h / "untracked/scripts/regen_timelines.py").exists()
+    assert not (h / "untracked/scripts/.env").exists()
+    assert "x = 2" in (h / "uncommitted.patch").read_text()
+    files = pd.read_csv(h / "files.csv")
+    assert "out/checkpoints/" in set(files.path)               # counted, not listed
+    assert "out/with_names.parquet" in set(files.path)        # listed by name only
+    assert not any("with_names" in p.name for p in h.rglob("*.parquet"))
+    state = json.loads((h / "git_state.json").read_text())
+    assert "scripts/tracked.py" in state["changed_tracked"]
+    assert "Look through `host/untracked/`" in (out / "SUMMARY.md").read_text()
