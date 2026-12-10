@@ -29,6 +29,11 @@ a vertical line for every event that falls within the plotted date range:
   horizontal bar spanning that paper's dates, with a square at each paper
   date and an X at each CVE date, so it's clear which CVEs belong to which
   paper even when two papers' events interleave.
+* every paper in ``data/papers/cve_papers.json``, CVE or not (measurement
+  studies, operator studies, attack papers with no CVE) -- one line at the
+  paper's earliest public date: preprint, else venue publication, else
+  ``approx_date``. A paper with no date at all is skipped. When ``paper_cve``
+  is drawn too, papers it already shows in a lane are left out here.
 
 Event categories each get one fixed color from EVENT_COLORS, so a reader can
 tell "this is an RFC" from "this is a CVE" at a glance, however many
@@ -85,6 +90,7 @@ __all__ = [
     "load_paper_cve_mappings",
     "paper_cve_events",
     "load_paper_cve_events",
+    "load_paper_events",
     "plot_tld_timeline",
 ]
 
@@ -144,6 +150,7 @@ EVENT_COLORS: dict[str, str] = {
     "sentiment_positive": "tab:cyan",
     "sentiment_negative": "tab:olive",
     "paper_cve": "tab:brown",
+    "paper": "tab:pink",
 }
 
 
@@ -460,6 +467,36 @@ def load_paper_cve_events(path: Path | str | None = None) -> list[tuple[pd.Times
     return paper_cve_events(load_paper_cve_mappings(path))
 
 
+#: cve_papers.json fields tried, earliest first, for a paper's own marker date.
+_PAPER_MARKER_DATE_FIELDS: tuple[str, ...] = ("preprint_date", "publication_date", "approx_date")
+
+
+def load_paper_events(
+    path: Path | str | None = None, *, skip_ids: Sequence[str] = ()
+) -> list[tuple[pd.Timestamp, str]]:
+    """Every cve_papers.json paper as one (earliest public date, paper_id) event.
+
+    Unlike ``load_paper_cve_mappings`` this keeps papers with no CVE, so
+    measurement and operator studies get a marker too. ``skip_ids`` leaves out
+    papers already drawn elsewhere (the paper_cve lanes).
+    """
+    file_path = Path(path) if path else DEFAULT_PAPER_CVES_PATH
+    with open(file_path, encoding="utf-8") as fh:
+        payload = json.load(fh)
+    skip = set(skip_ids)
+    events: list[tuple[pd.Timestamp, str]] = []
+    for paper in payload.get("papers", []):
+        paper_id = paper.get("paper_id")
+        if not paper_id:
+            raise PipelineError(f"Paper {paper.get('title', '?')!r} in {file_path} has no paper_id.")
+        if paper_id in skip:
+            continue
+        dates = [pd.Timestamp(paper[f]) for f in _PAPER_MARKER_DATE_FIELDS if paper.get(f)]
+        if dates:
+            events.append((min(dates), str(paper_id)))
+    return sorted(events)
+
+
 def _draw_paper_cve_lanes(
     ax,
     mappings: Sequence[PaperCveMapping],
@@ -616,6 +653,9 @@ def plot_tld_timeline(
         "sentiment_positive": lambda: load_positive_sentiment_events(positive_sentiments_path),
         "sentiment_negative": lambda: load_negative_sentiment_events(negative_sentiments_path),
         "paper_cve": lambda: paper_cve_events(paper_cve_mappings),
+        "paper": lambda: load_paper_events(
+            paper_cves_path, skip_ids=[m.paper_id for m in paper_cve_mappings]
+        ),
     }
     categorized: list[tuple[pd.Timestamp, str, str]] = [
         (when, label, category)

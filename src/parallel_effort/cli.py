@@ -449,7 +449,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Which event categories to overlay: any of "
         f"{', '.join([*tp.EVENT_COLORS, *tp.EVENT_ALIASES])} ('sentiment' = both "
         "sentiment kinds; 'paper_cve' = research papers and the CVEs mapped to "
-        "them). Default: all. Without --out, a subset gets its own filename, "
+        "them; 'paper' = every paper in cve_papers.json at its first public date). "
+        "Default: all. Without --out, a subset gets its own filename, "
         "e.g. <tld>_timeline_rfc_sentiment.png or <tld>_timeline_paper_cve.png.",
     )
     timeline_parser.add_argument(
