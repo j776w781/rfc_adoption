@@ -1,0 +1,12 @@
+{
+  "key": "zonefile/li/2025-09-17",
+  "source": "li",
+  "basis": "zonefile",
+  "date": "2025-09-17",
+  "object_count": 1,
+  "rows_out": 162550,
+  "elapsed_seconds": 0.543,
+  "scan_sql_sha1": "6e93ce3e8616a654eba7d3c4bece2edcdddd08cb",
+  "complete": true,
+  "completed_at": "2026-09-15T19:06:25"
+}

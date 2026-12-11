@@ -1,0 +1,12 @@
+{
+  "key": "reverse/afrinic/2015-04-01",
+  "source": "afrinic",
+  "basis": "reverse",
+  "date": "2015-04-01",
+  "object_count": 1,
+  "rows_out": 29816,
+  "elapsed_seconds": 0.021,
+  "scan_sql_sha1": "c50abb36908e297c58b253d5f863b256040c7fcd",
+  "complete": true,
+  "completed_at": "2026-10-26T16:05:13"
+}

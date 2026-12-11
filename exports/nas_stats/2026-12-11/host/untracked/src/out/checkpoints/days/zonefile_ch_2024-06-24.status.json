@@ -1,0 +1,12 @@
+{
+  "key": "zonefile/ch/2024-06-24",
+  "source": "ch",
+  "basis": "zonefile",
+  "date": "2024-06-24",
+  "object_count": 2,
+  "rows_out": 6498220,
+  "elapsed_seconds": 3.449,
+  "scan_sql_sha1": "78987c789fe4bfdf84d3ec36e469ef41f41d1757",
+  "complete": true,
+  "completed_at": "2026-09-15T17:09:50"
+}

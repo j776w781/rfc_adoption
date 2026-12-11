@@ -1,0 +1,15 @@
+event_set,test,event_metric_pairs,outside_90_band,random_months_give
+blogs_negative,step12,103,5,10.3
+blogs_negative,transient3,115,7,11.5
+blogs_positive,step12,27,7,2.7
+blogs_positive,transient3,31,3,3.1
+papers,step12,203,11,20.3
+papers,transient3,246,22,24.6
+papers_and_blogs,step12,333,23,33.3
+papers_and_blogs,transient3,392,32,39.2
+papers_attack,step12,95,3,9.5
+papers_attack,transient3,114,3,11.4
+papers_measurement,step12,89,6,8.9
+papers_measurement,transient3,113,16,11.3
+rfc,step12,232,31,23.2
+rfc,transient3,385,42,38.5

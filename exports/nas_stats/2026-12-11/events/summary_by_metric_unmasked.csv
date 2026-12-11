@@ -1,0 +1,9 @@
+metric,corpus,test,tests,unusual,random_months_give
+dnskey_prev,forward,step12,42,5,4.2
+dnskey_prev,forward,transient3,42,2,4.2
+ds_prev,forward,step12,42,3,4.2
+ds_prev,forward,transient3,42,3,4.2
+ds_prev,reverse_panel,step12,7,0,0.7
+ds_prev,reverse_panel,transient3,7,0,0.7
+rrsig_prev,forward,step12,42,6,4.2
+rrsig_prev,forward,transient3,42,3,4.2

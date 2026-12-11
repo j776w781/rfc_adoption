@@ -1,0 +1,12 @@
+{
+  "key": "zonefile/se/2019-10-31",
+  "source": "se",
+  "basis": "zonefile",
+  "date": "2019-10-31",
+  "object_count": 5,
+  "rows_out": 3533181,
+  "elapsed_seconds": 2.134,
+  "scan_sql_sha1": "42ba1c9bc3fd2b20bf939113ca8ac76a92ba34f5",
+  "complete": true,
+  "completed_at": "2026-09-15T21:05:09"
+}

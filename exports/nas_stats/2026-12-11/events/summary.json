@@ -1,0 +1,127 @@
+{
+ "inputs": {
+  "server_run": "out/openintel_full/server/timeline_monthly.parquet",
+  "panel_run": "out/openintel_full/panel/timeline_monthly.parquet"
+ },
+ "forward_sources": [
+  "se",
+  "nu",
+  "gov",
+  "fed.us",
+  "ee",
+  "ch",
+  "li",
+  "fr"
+ ],
+ "measurement_breaks": [
+  {
+   "source": "se",
+   "first": "2017-05",
+   "last": "2017-11",
+   "denominator_before": 1326434,
+   "denominator_after": 1663208,
+   "denominator_change": 0.253894,
+   "ds_share_before": 51.520132,
+   "ds_share_after": 45.468533,
+   "description": ".se: denominator 1,326,434 in 2017-04 to 1,663,208 in 2017-11, +25%; DS share 51.5% to 45.5%; the DS count did not follow"
+  },
+  {
+   "source": "se",
+   "first": "2018-10",
+   "last": "2019-01",
+   "denominator_before": 1621745,
+   "denominator_after": 1338823,
+   "denominator_change": -0.174455,
+   "ds_share_before": 51.021464,
+   "ds_share_after": 43.678457,
+   "description": ".se: denominator 1,621,745 in 2018-09 to 1,338,823 in 2019-01, -17%; DS share 51.0% to 43.7%; the DS count did not follow"
+  },
+  {
+   "source": "nu",
+   "first": "2017-06",
+   "last": "2017-09",
+   "denominator_before": 281539,
+   "denominator_after": 356341,
+   "denominator_change": 0.26569,
+   "ds_share_before": 31.773914,
+   "ds_share_after": 24.900505,
+   "description": ".nu: denominator 281,539 in 2017-05 to 356,341 in 2017-09, +27%; DS share 31.8% to 24.9%; the DS count did not follow"
+  },
+  {
+   "source": "nu",
+   "first": "2018-06",
+   "last": "2019-02",
+   "denominator_before": 454465,
+   "denominator_after": 232995,
+   "denominator_change": -0.48732,
+   "ds_share_before": 30.130996,
+   "ds_share_after": 39.027871,
+   "description": ".nu: denominator 454,465 in 2018-05 to 232,995 in 2019-02, -49%; DS share 30.1% to 39.0%; the DS count did not follow"
+  },
+  {
+   "source": "gov",
+   "first": "2018-02",
+   "last": "2018-03",
+   "denominator_before": 1234,
+   "denominator_after": 5564,
+   "denominator_change": 3.508914,
+   "ds_share_before": 88.692077,
+   "ds_share_after": 21.314141,
+   "description": ".gov: denominator 1,234 in 2018-01 to 5,564 in 2018-03, +351%; DS share 88.7% to 21.3%; the DS count did not follow"
+  }
+ ],
+ "unusual_rule": "p < 0.1",
+ "event_counts": {
+  "rfc": 69,
+  "papers": 20,
+  "papers_attack": 6,
+  "papers_measurement": 13,
+  "blogs_positive": 7,
+  "blogs_negative": 7,
+  "papers_and_blogs": 34
+ },
+ "masked": {
+  "headline": {
+   "step12": {
+    "tests": 95,
+    "unusual": 16,
+    "random_months_give": 9.5,
+    "unusual_up": 13,
+    "unusual_down": 3
+   },
+   "transient3": {
+    "tests": 95,
+    "unusual": 3,
+    "random_months_give": 9.5,
+    "unusual_up": 0,
+    "unusual_down": 3
+   }
+  },
+  "verdict_agreement": {
+   "cells": 84,
+   "agree": 78
+  }
+ },
+ "unmasked": {
+  "headline": {
+   "step12": {
+    "tests": 95,
+    "unusual": 11,
+    "random_months_give": 9.5,
+    "unusual_up": 8,
+    "unusual_down": 3
+   },
+   "transient3": {
+    "tests": 95,
+    "unusual": 5,
+    "random_months_give": 9.5,
+    "unusual_up": 4,
+    "unusual_down": 1
+   }
+  },
+  "verdict_agreement": {
+   "cells": 84,
+   "agree": 79
+  }
+ }
+}

@@ -1,0 +1,12 @@
+{
+  "key": "zonefile/gov/2025-06-20",
+  "source": "gov",
+  "basis": "zonefile",
+  "date": "2025-06-20",
+  "object_count": 1,
+  "rows_out": 33291,
+  "elapsed_seconds": 0.13,
+  "scan_sql_sha1": "cf26e3617774eebb985ad27785650881c50de101",
+  "complete": true,
+  "completed_at": "2026-09-15T18:50:40"
+}

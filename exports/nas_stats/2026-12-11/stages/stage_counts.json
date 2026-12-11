@@ -1,0 +1,56 @@
+{
+ "server": {
+  "configured": 30,
+  "observed": 24,
+  "partial": 17,
+  "common": 13,
+  "onset_years": {
+   "DSA/SHA-1": 10.08,
+   "RSASHA1": 7.92,
+   "RSASHA1-NSEC3": 1.42,
+   "RSASHA256": 0.5,
+   "RSASHA512": 0.83,
+   "ECC-GOST": 2.5,
+   "ECDSAP256SHA256": 3.67,
+   "ECDSAP384SHA384": 4.0,
+   "Ed25519": 1.92,
+   "Ed448": 3.25,
+   "SHA-1 DS digest": 5.33,
+   "SHA-256 DS digest": 2.92,
+   "GOST DS digest": 0.83,
+   "SHA-384 DS digest": 1.33,
+   "GOST-2012 digest": null,
+   "NSEC3 zero iterations": null,
+   "NSEC3 opt-out in use": 8.25,
+   "DNSKEY REVOKE bit": 8.75,
+   "DNSKEY SEP/KSK": 11.25,
+   "DNSKEY protocol = 3": 11.25,
+   "CDS delete sentinel": 1.42,
+   "SHA-1 signing still published": null,
+   "SHA-1 DS digest still published": null,
+   "ECC-GOST still published": null
+  }
+ },
+ "panel": {
+  "configured": 30,
+  "observed": 14,
+  "partial": 11,
+  "common": 9,
+  "onset_years": {
+   "RSASHA1": 10.0,
+   "RSASHA1-NSEC3": 3.17,
+   "RSASHA256": 1.58,
+   "RSASHA512": 2.33,
+   "ECDSAP256SHA256": 3.67,
+   "ECDSAP384SHA384": 4.0,
+   "Ed25519": 5.58,
+   "Ed448": 5.83,
+   "SHA-1 DS digest": 7.42,
+   "SHA-256 DS digest": 5.0,
+   "GOST DS digest": 0.83,
+   "SHA-384 DS digest": 5.33,
+   "SHA-1 signing still published": null,
+   "SHA-1 DS digest still published": null
+  }
+ }
+}

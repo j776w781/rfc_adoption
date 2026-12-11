@@ -1,0 +1,12 @@
+{
+  "key": "zonefile/fed.us/2022-07-29",
+  "source": "fed.us",
+  "basis": "zonefile",
+  "date": "2022-07-29",
+  "object_count": 1,
+  "rows_out": 4,
+  "elapsed_seconds": 0.004,
+  "scan_sql_sha1": "6944021b17acc2681130fd0f86a43a722170bc60",
+  "complete": true,
+  "completed_at": "2026-09-15T18:46:39"
+}

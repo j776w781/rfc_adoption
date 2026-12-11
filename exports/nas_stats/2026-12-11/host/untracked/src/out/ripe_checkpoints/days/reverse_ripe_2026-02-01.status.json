@@ -1,0 +1,12 @@
+{
+  "key": "reverse/ripe/2026-02-01",
+  "source": "ripe",
+  "basis": "reverse",
+  "date": "2026-02-01",
+  "object_count": 1,
+  "rows_out": 59908,
+  "elapsed_seconds": 0.039,
+  "scan_sql_sha1": "e5189063c1dea0ab43bd20f6d68bb71e202a9961",
+  "complete": true,
+  "completed_at": "2026-10-26T16:05:02"
+}

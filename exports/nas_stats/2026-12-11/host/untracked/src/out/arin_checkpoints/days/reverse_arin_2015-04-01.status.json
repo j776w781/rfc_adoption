@@ -1,0 +1,12 @@
+{
+  "key": "reverse/arin/2015-04-01",
+  "source": "arin",
+  "basis": "reverse",
+  "date": "2015-04-01",
+  "object_count": 1,
+  "rows_out": 503893,
+  "elapsed_seconds": 0.272,
+  "scan_sql_sha1": "477ac8bdd3e7999454da4966957b52c78eb610f7",
+  "complete": true,
+  "completed_at": "2026-10-26T16:06:35"
+}

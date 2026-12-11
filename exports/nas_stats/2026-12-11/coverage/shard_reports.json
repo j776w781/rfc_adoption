@@ -1,0 +1,14 @@
+[
+ {
+  "file": "shard-0-of-1.json",
+  "shard": 0,
+  "shards": 1,
+  "days": 21582,
+  "bytes": 14871947687466,
+  "extracted": 210,
+  "skipped": 21372,
+  "failed": 0,
+  "finished_at": "2026-10-01T19:14:19+00:00",
+  "host": "joshhost"
+ }
+]

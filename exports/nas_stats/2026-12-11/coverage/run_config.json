@@ -1,0 +1,19 @@
+{
+ "main": "/mnt/nas_share/Josh",
+ "spill": [
+  "/mnt/nas_share2/Josh"
+ ],
+ "reverse_corpus": "/home/josh/rfc_adoption/out/reverse/corpus",
+ "reuse_panel": null,
+ "steps": [
+  "server",
+  "panel",
+  "coverage",
+  "analyses"
+ ],
+ "max_days": null,
+ "start": null,
+ "end": null,
+ "git": "2e465a97",
+ "started": "2026-10-01T18:26:11+00:00"
+}

@@ -1,0 +1,12 @@
+{
+  "key": "zonefile/fed.us/2020-03-06",
+  "source": "fed.us",
+  "basis": "zonefile",
+  "date": "2020-03-06",
+  "object_count": 1,
+  "rows_out": 7,
+  "elapsed_seconds": 0.016,
+  "scan_sql_sha1": "ff40735b9194f6bdbfd202a2f0408f85ce56ae8c",
+  "complete": true,
+  "completed_at": "2026-09-15T18:46:28"
+}
