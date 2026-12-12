@@ -11,6 +11,7 @@ python scripts/nas/review_export.py exports/nas_stats/2026-12-11       # the fou
 DNSSEC_SERVER_RUN=<export>/timelines/server_timeline_monthly.parquet \
 DNSSEC_PANEL_RUN=<export>/timelines/panel_timeline_monthly.parquet \
   python scripts/prevalence_metrics.py && python scripts/software_vs_adoption.py && python reporting/prevalence_metrics.py
+python scripts/nas/redraw_josh_timelines.py exports/nas_stats/2026-12-11 # josh_timelines_fixed/
 ```
 
 | File | What it is |
@@ -22,6 +23,7 @@ DNSSEC_PANEL_RUN=<export>/timelines/panel_timeline_monthly.parquet \
 | `josh_vs_main_ds_share.csv` | DS share in Josh's per-TLD tables against the main pipeline's, per source and month |
 | `phase7/` | Phase 7 outputs rebuilt from this export's timelines (the export's own `phase7/` was a copy of the laptop files already in `out/analysis/`, and is removed) |
 | `charts/` | The four prevalence charts from the same rebuild |
+| `josh_timelines_fixed/` | Josh's forward per-TLD timeline charts redrawn by his own plotting code, on shares of registered domains (see finding 1) |
 
 ## Cleanup of the export (12 Dec)
 
@@ -42,6 +44,38 @@ DNSSEC_PANEL_RUN=<export>/timelines/panel_timeline_monthly.parquet \
    every name OpenINTEL queried (`www.`, `mail.`, …), and only the registered domain can have a DS. The
    2024–26 direction differs too: .ch 52.2% → 56.1% in the main pipeline, 19.8% → 18.9% in Josh's tables;
    .se 60.6% → 62.5% against 22.2% → 21.9%. Josh's forward timeline charts are built on his tables.
+
+   **Redrawn on the laptop (`josh_timelines_fixed/`).** `scripts/nas/redraw_josh_timelines.py` builds his
+   per-(tld, month) table from `adoption/adoption_monthly.csv` (share of registered domains) and runs his own
+   `plot_tld_timeline`, unchanged, for his four variants (`<tld>_timeline.png`, `_EVENTS`, `_RFCs`,
+   `_PAPER_CVE`) on .ch, .ee, .gov, .li, .nu and .se. `ds_share_josh_vs_fixed.png` puts his DS line next to
+   the fixed one. What changes besides the scale:
+   - from 2023-12 to 2026-09 DS share rose in five of the six TLDs (.ch +3.9 points, .ee +4.2, .li +2.2,
+     .nu +2.6, .se +1.9) and fell only in .gov (−3.1, see finding 2); his charts show .ch, .li and .se flat
+     or falling over the same months;
+   - .ch's jump (2021-03 → 2023-03) is 6.9% → 50.9% of domains, not 3.4% → 19.6%;
+   - DNSKEY and RRSIG now sit with DS (his RRSIG line, about 70% in .se, counted signed sub-names).
+   `.fed.us` is not redrawn: the main pipeline sees at most 5 registered domains there and leaves the share
+   blank, so his .fed.us chart is about host names. The charts use his defaults (the 46-RFC list); the
+   `_PAPER_CVE` variant reads today's `data/papers/cve_papers.json`. `n_domains` in the fixed table is the
+   most domains seen on one day that month, and the `*_count` columns are share × that, so the counts are
+   approximate; the charts plot only the shares. His reverse (RIR) charts need no change.
+
+   **Checked: same signed domains, different base (12 Dec).** His DS and DNSKEY counts match the main
+   pipeline's within about 1.5% in the median month for every TLD, and within about 1% at both 2023-12 and
+   2026-09. So the redraw keeps his signed domains and only changes what they are divided by. The base is
+   the names that answered with NS records, i.e. delegated domains that resolved. Registered domains that
+   don't resolve are not in it, so read the shares as "of resolving domains". His base adds the sub-names:
+   2.3–3.0 names per domain, and that number grew from 2023-12 to 2026-09 in every TLD (.ch 2.66 → 2.98).
+   That growth is why his lines look flat while signed domains grew faster than domains (.ch: signed
+   1,229,000 → 1,386,000, +13%; domains 2,356,000 → 2,469,000, +5%). Three differences remain:
+   - RRSIG is a different count, not only a different base. The main pipeline counts RRSIGs over the
+     DNSKEY set (signed zone tops). His counts every name carrying any RRSIG, about 3 times as many.
+   - His month counts a domain that was signed on any day of it; the main pipeline averages over the days.
+     The two agree within 5% except in months of fast change (.ch and .li mid-2021 to mid-2022, up to 31%
+     higher in his; .se and .nu 2017–19). That changes the shape of the .ch climb a little, not its ends.
+   - .nu's share rose while its signed domains fell (about 118,000 → 108,000). Unsigned domains left
+     faster, so the rise is not new signing.
 2. **.gov's fall since 2023 (16.1% → 13.0%) is growth, not loss.** Signed .gov domains went from
    1,552 to 2,120 (+37%) while all .gov delegations went from 9,636 to 16,250 (+69%). .gov before 2019 is
    a much smaller measured set (1,275 names in 2017-06, 88% signed); do not compare across it.

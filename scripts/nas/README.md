@@ -95,6 +95,13 @@ scripts with `DNSSEC_SERVER_RUN` / `DNSSEC_PANEL_RUN` set to the export's `timel
 worktree (they overwrite `out/analysis/`). The 2026-12-11 export's `review/README.md` has the commands and
 the results.
 
+```bash
+python scripts/nas/redraw_josh_timelines.py exports/nas_stats/<date>
+```
+
+redraws Josh's forward per-TLD timeline charts with his own plotting code, on shares of registered domains
+instead of every queried name, into `review/josh_timelines_fixed/`.
+
 ## Checked against the laptop copy
 
 The same command, run on the local copy (`--server-run out/server_run --panel-run out/panel_run`), reproduces the numbers already on the inventory page:

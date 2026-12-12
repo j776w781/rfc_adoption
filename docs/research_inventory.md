@@ -33,7 +33,7 @@ The question the owner set on 2026-09-14: **why are some DNSSEC RFCs adopted fas
 | Q4 | Do software releases, new defaults or CVE fixes move adoption? | **Answered: no measurable effect** (reproduced on the full run, 12 Dec), with one open case | The NSEC3 drop of 2024–25 is now dated: six waves of group switches, the first in the KeyTrap month (§4). The formal KeyTrap / BIND 9.20 test is not run. |
 | Q4b | Do papers, blog posts or RFCs move adoption? | **No measurable push, also on the full run (12 Dec)** — see §4b | Can't see influence through operators. The blog list was picked by hand. |
 | Q5 | What makes a change easy or hard for an operator? | **Literature review done**, nothing measured | No per-operator data. The NSEC3 switches of 2024–25 (§4) are the clearest operator-sized events so far. |
-| Q6 | Timelines: RFCs by category vs. prevalence and events | **Plots exist** | They use the 46-RFC list. Their inputs came back in the export. Their forward DS share is about 2.6 times too low, because it counts every name, not domains (§4). No test has been run on them. |
+| Q6 | Timelines: RFCs by category vs. prevalence and events | **Plots exist** | They use the 46-RFC list. Their inputs came back in the export. Their forward DS share is about 2.6 times too low, because it counts every name, not domains (§4). **Redrawn correctly on the laptop (12 Dec)** in `exports/nas_stats/2026-12-11/review/josh_timelines_fixed/`. No test has been run on them. |
 
 **First cut (12 Dec):** `exports/nas_stats/2026-12-11/review/fast_slow_never.csv` sorts the 30 measured features into fast / slow / stuck / never (§4). It shows what happened, not why; the "why" step (joining parent involvement and who forced the change) is still open.
 
@@ -169,7 +169,7 @@ The question the owner set on 2026-09-14: **why are some DNSSEC RFCs adopted fas
 - "CVEs preceded deployment." False: NSEC3 appears in 2009-07, before its first CVE.
 - "Each new algorithm took longer to adopt" (the monotonic onset claim). Withdrawn.
 - "Vendors **caused** the 2021 iteration collapse." Only the timing is shown.
-- **Josh's forward timeline levels** (e.g. .se DS about 22%). His tables count every name OpenINTEL queried (`www.`, `mail.`, …), so the DS share is about 2.6 times too low and its 2024–26 direction can flip (.ch: 52.2% → 56.1% in the main pipeline, 19.8% → 18.9% in his). Reverse DNS agrees exactly.
+- **Josh's forward timeline levels** (e.g. .se DS about 22%). His tables count every name OpenINTEL queried (`www.`, `mail.`, …), so the DS share is about 2.6 times too low and its 2024–26 direction can flip (.ch: 52.2% → 56.1% in the main pipeline, 19.8% → 18.9% in his). Reverse DNS agrees exactly. Use the redrawn charts in `review/josh_timelines_fixed/` instead: they keep his signed-domain counts (checked: within about 1%) and divide by resolving domains, and they show DS share still rising in 2024–26 in five of six TLDs (in .nu only because unsigned domains left faster). Their RRSIG line is a different count from his (signed zone tops, not every signed name).
 - **Claims flagged in `docs/research/00`:**
   - the ".de outage May 2026";
   - "Loopia runs PowerDNS";
