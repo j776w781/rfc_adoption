@@ -119,6 +119,14 @@ PREVALENCE_MAX_BYTES = 50_000_000
 IDENTITY_COLS = {"domain", "domain_name", "query_name", "name", "qname", "fqdn", "zone"}   # never copied
 SECRETISH = re.compile(r"(^|/)\.env|secret|token|credential|passw|api[_-]?key|id_rsa|\.pem$|\.key$|\.pfx$|\.p12$",
                        re.I)
+# Run outputs that live inside a source folder (e.g. src/out/checkpoints/days/*.status.json) are not source.
+HOST_RUN_DIR_NAMES = {"out", "exports"}
+HOST_UNTRACKED_COPY_LIMIT = 500    # copy at most this many untracked files
+HOST_SKIPPED_ROW_LIMIT = 2_000     # above this, untracked_skipped.csv is one row per folder and reason
+# Credentials never leave the host: user:token@ in a remote URL, and the usual token shapes.
+URL_USERINFO = re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://)[^/\s@]+@")
+CREDENTIAL = re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}"
+                        r"|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----")
 
 
 # ------------------------------------------------------------------ helpers --
@@ -693,6 +701,41 @@ def _scan(root: Path, base: Path, budget: list) -> list[dict]:
     return rows
 
 
+def _redact(obj):
+    """The same text, lists or dicts with credentials replaced by <redacted>."""
+    if isinstance(obj, str):
+        return CREDENTIAL.sub("<redacted>", URL_USERINFO.sub(r"\1<redacted>@", obj))
+    if isinstance(obj, list):
+        return [_redact(x) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _redact(v) for k, v in obj.items()}
+    return obj
+
+
+def _run_output_dir(name: str) -> bool:
+    """A folder that holds run outputs or caches, never source."""
+    return (name in HOST_SUMMARISE or name in HOST_RUN_DIR_NAMES or name.endswith(".git")
+            or name.endswith("checkpoints") or name.endswith("_by_period"))
+
+
+def _find_prevalence_tables(repo: Path) -> list[Path]:
+    """Per-(tld, month) tables anywhere under the source folders (Josh's rollups sit in src/)."""
+    found: list[Path] = []
+    for top in SOURCE_DIRS:
+        for dirpath, dirnames, filenames in os.walk(repo / top):
+            dirnames[:] = sorted(d for d in dirnames if not _run_output_dir(d))
+            for fn in sorted(filenames):
+                p = Path(dirpath) / fn
+                if p.suffix not in (".parquet", ".csv"):
+                    continue
+                with contextlib.suppress(OSError):
+                    if p.stat().st_size <= PREVALENCE_MAX_BYTES:
+                        _, cols = _columns(p)
+                        if cols and PREVALENCE_COLS <= set(cols):
+                            found.append(p)
+    return found
+
+
 def _status_paths(porcelain: str | None) -> tuple[list[str], list[str]]:
     """(changed tracked paths, untracked paths) from `git status --porcelain=v1 -uall`."""
     changed, untracked = [], []
@@ -715,6 +758,9 @@ def block_host(ctx: Ctx) -> dict:
     # 1. git state of the checkout that holds the run
     porcelain = _git("status", "--porcelain=v1", "-uall", repo=repo, strip=False)
     changed, untracked = _status_paths(porcelain)
+    own = _rel(ctx.out, repo)
+    if not Path(own).is_absolute():                      # this export's own folder is not the host's work
+        untracked = [u for u in untracked if u != own and not u.startswith(own.rstrip("/") + "/")]
     unpushed = (_git("log", "--branches", "--not", "--remotes", "--date=short",
                      "--format=%h %ad %an %s", "-n", "300", repo=repo) or "").splitlines()
     state = {"repo": str(repo), "branch": _git("rev-parse", "--abbrev-ref", "HEAD", repo=repo),
@@ -725,13 +771,14 @@ def block_host(ctx: Ctx) -> dict:
              "unpushed_commits": unpushed, "changed_tracked": changed,
              "untracked_count": len(untracked), "untracked": untracked[:5000],
              "diff_stat": _git("diff", "HEAD", "--stat", repo=repo)}
+    state = _redact(state)                               # e.g. https://user:TOKEN@github.com in `remote -v`
     write_json(state, dst / "git_state.json")
     facts.update(branch=state["branch"], head=state["head"], unpushed=len(unpushed),
                  changed=len(changed), untracked=len(untracked))
 
     # 2. the diff of uncommitted source changes (run outputs left out; they are copied elsewhere)
-    patch = _git("diff", "HEAD", "--", ".", ":(exclude)out", ":(exclude)reporting", ":(exclude)exports",
-                 repo=repo, strip=False) or ""
+    patch = _redact(_git("diff", "HEAD", "--", ".", ":(exclude)out", ":(exclude)reporting", ":(exclude)exports",
+                         repo=repo, strip=False) or "")
     if len(patch.encode()) <= PATCH_MAX_BYTES:
         (dst / "uncommitted.patch").write_text(patch, encoding="utf-8")
         facts["patch"] = f"{len(patch.encode()) / 1e3:.0f} KB"
@@ -746,6 +793,8 @@ def block_host(ctx: Ctx) -> dict:
         why = None
         if top not in SOURCE_DIRS:
             why = "not a source folder"
+        elif any(_run_output_dir(part) for part in rel.split("/")[:-1]):
+            why = "inside a run-output folder"
         elif SECRETISH.search(rel):
             why = "name looks like a secret"
         elif p.suffix.lower() not in SOURCE_EXT:
@@ -754,6 +803,14 @@ def block_host(ctx: Ctx) -> dict:
             why = "not a file"
         elif p.stat().st_size > SOURCE_MAX_BYTES:
             why = f"{p.stat().st_size / 1e6:.1f} MB"
+        elif p.suffix.lower() == ".csv" and IDENTITY_COLS & set(_columns(p)[1] or []):
+            why = "has a domain-name column"
+        elif p.suffix.lower() == ".csv" and PREVALENCE_COLS <= set(_columns(p)[1] or []):
+            why = "per-TLD table: see host/prevalence/"
+        elif CREDENTIAL.search(p.read_text(encoding="utf-8", errors="replace")):
+            why = "contains something that looks like a credential"
+        elif len(copied) >= HOST_UNTRACKED_COPY_LIMIT:
+            why = f"copy limit ({HOST_UNTRACKED_COPY_LIMIT} files) reached"
         if why:
             if top in SOURCE_DIRS:
                 skipped.append({"path": rel, "reason": why})
@@ -761,7 +818,11 @@ def block_host(ctx: Ctx) -> dict:
         (dst / "untracked" / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(p, dst / "untracked" / rel)
         copied.append(rel)
-    write_csv(pd.DataFrame(skipped, columns=["path", "reason"]), dst / "untracked_skipped.csv")
+    sk = pd.DataFrame(skipped, columns=["path", "reason"])
+    if len(sk) > HOST_SKIPPED_ROW_LIMIT:                 # one row per folder and reason, not 20,000 rows
+        sk = (sk.assign(path=sk.path.map(lambda s: s.rsplit("/", 1)[0] + "/" if "/" in s else s))
+                .groupby(["path", "reason"]).size().rename("files").reset_index())
+    write_csv(sk, dst / "untracked_skipped.csv")
     facts.update(copied=len(copied), skipped=len(skipped))
 
     # 4. what is in out/ and reporting/ (and the run folder, if it sits elsewhere): names, sizes, columns
@@ -798,6 +859,7 @@ def block_host(ctx: Ctx) -> dict:
             cols = set(f["columns"].split(" "))
             if PREVALENCE_COLS <= cols and not (IDENTITY_COLS & cols):
                 cands.append(Path(f["path"]) if Path(f["path"]).is_absolute() else repo / f["path"])
+    cands += _find_prevalence_tables(repo)               # e.g. src/se_tld_month.parquet
     for extra in ctx.args.prevalence or []:
         q = Path(extra).expanduser()
         cands.append(q if q.is_absolute() else repo / q)

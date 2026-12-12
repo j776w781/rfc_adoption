@@ -179,6 +179,16 @@ def test_host_block(ex, synthetic_run):
     (repo / "out/checkpoints").mkdir()
     for i in range(3):
         (repo / f"out/checkpoints/day{i}.parquet").write_bytes(b"x")
+    # what Josh's checkout had: a token in the remote URL, run outputs and tables inside src/
+    token = "ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8"
+    _git(repo, "remote", "add", "origin", f"https://josh:{token}@github.com/x/rfc_adoption.git")
+    (repo / "src/out/afrinic_checkpoints/days").mkdir(parents=True)
+    (repo / "src/out/afrinic_checkpoints/days/d1.status.json").write_text('{"complete": true}')
+    pd.DataFrame({"tld": ["se"], "month": ["2024-01"], "n_domains": [10],
+                  "ds_prevalence": [0.5]}).to_csv(repo / "src/se_tld_month.csv", index=False)
+    pd.DataFrame({"month": ["2024-01"], "domain": ["www.example.fed.us."], "tld": ["fed.us"],
+                  "ds_present": [0]}).to_csv(repo / "src/fed.us_domain_month.csv", index=False)
+    (repo / "scripts/notes.md").write_text(f"push with {token}\n")
 
     out = synthetic_run / "export_host"
     rc = ex.main(["--host-repo", str(repo), "--run-dir", str(synthetic_run / "run"), "--out", str(out),
@@ -186,9 +196,10 @@ def test_host_block(ex, synthetic_run):
     assert rc == 0
     h = out / "host"
     prev = json.loads((h / "prevalence_tables.json").read_text())
-    assert [p["path"] for p in prev] == ["out/rollup/tld_month.parquet"]
+    assert [p["path"] for p in prev] == ["out/rollup/tld_month.parquet", "src/se_tld_month.csv"]
     assert prev[0]["status"] == "copied" and prev[0]["rows"] == 2 and prev[0]["tlds"] == ["se"]
     assert (h / "prevalence/out__rollup__tld_month.parquet").exists()
+    assert (h / "prevalence/src__se_tld_month.csv").exists()
     assert (h / "untracked/scripts/regen_timelines.py").exists()
     assert not (h / "untracked/scripts/.env").exists()
     assert "x = 2" in (h / "uncommitted.patch").read_text()
@@ -199,3 +210,23 @@ def test_host_block(ex, synthetic_run):
     state = json.loads((h / "git_state.json").read_text())
     assert "scripts/tracked.py" in state["changed_tracked"]
     assert "Look through `host/untracked/`" in (out / "SUMMARY.md").read_text()
+    # no credential anywhere in the export, the remote kept without it
+    for p in out.rglob("*"):
+        if p.is_file():
+            assert token not in p.read_text(encoding="utf-8", errors="replace"), p
+    assert any("https://<redacted>@github.com/x/rfc_adoption.git" in r for r in state["remotes"])
+    # run outputs, per-domain tables and files holding a token stay on the host
+    copied = {p.relative_to(h / "untracked").as_posix() for p in (h / "untracked").rglob("*") if p.is_file()}
+    assert copied == {"scripts/regen_timelines.py"}
+    reasons = dict(pd.read_csv(h / "untracked_skipped.csv")[["path", "reason"]].values)
+    assert reasons["src/out/afrinic_checkpoints/days/d1.status.json"] == "inside a run-output folder"
+    assert reasons["src/fed.us_domain_month.csv"] == "has a domain-name column"
+    assert reasons["src/se_tld_month.csv"] == "per-TLD table: see host/prevalence/"
+    assert reasons["scripts/notes.md"] == "contains something that looks like a credential"
+
+
+def test_redact(ex):
+    assert ex._redact("origin\thttps://u:secret@github.com/a/b.git (fetch)") == \
+        "origin\thttps://<redacted>@github.com/a/b.git (fetch)"
+    assert ex._redact(["git@github.com:a/b.git"]) == ["git@github.com:a/b.git"]   # ssh form has no secret
+    assert ex._redact({"k": "x github_pat_" + "A" * 30}) == {"k": "x <redacted>"}

@@ -81,7 +81,19 @@ Send the folder anyway.
 | `events/` | Papers, blogs and RFCs vs adoption on the full run (`scripts/events_vs_adoption.py`): tests, per-event values, metric agreement, verdict agreement | Repeats the "first look" with the 2024–26 papers inside the data window. |
 | `phase7/` | Copies of `out/analysis/software_vs_adoption*` and `prevalence_metrics*`, plus `provenance.json` | The full-run Phase 7 numbers, with a check that they were built from this run. |
 | `timelines/` | The two monthly tables themselves | Everything else can then be recomputed here, without the NAS. |
-| `host/` | The per-TLD prevalence tables your timeline charts are drawn from (`parallel_effort rollup` output, found by their columns); a list of the files in `out/` and `reporting/` (names, sizes, Parquet columns, no contents); the run folder's small reports; git state, local commits not on GitHub, the diff of uncommitted source changes and copies of small untracked scripts | Lets us redraw your timelines with the 69-RFC list and check your prevalence against ours, without asking you again. Tables with a domain-name column are never copied. If your table isn't found, add `--prevalence PATH`. |
+| `host/` | The per-TLD prevalence tables your timeline charts are drawn from (`parallel_effort rollup` output, found by their columns, also under `src/`); a list of the files in `out/` and `reporting/` (names, sizes, Parquet columns, no contents); the run folder's small reports; git state, local commits not on GitHub, the diff of uncommitted source changes and copies of small untracked scripts | Lets us redraw your timelines with the 69-RFC list and check your prevalence against ours, without asking you again. Never copied: tables with a domain-name column, files inside run-output folders (`out/`, `*checkpoints/`, `*_by_period/`, also under `src/`), files whose name looks like a secret or whose text holds a token. Credentials in remote URLs are replaced by `<redacted>`. At most 500 untracked files are copied. If your table isn't found, add `--prevalence PATH`. |
+
+## After it comes back (on the laptop)
+
+```bash
+python scripts/nas/review_export.py exports/nas_stats/<date>
+```
+
+writes `exports/nas_stats/<date>/review/`: the fast/slow/never table, the NSEC3 group switches, and Josh's
+per-TLD DS share against the main pipeline's. To rebuild Phase 7 on the full run, run the three analysis
+scripts with `DNSSEC_SERVER_RUN` / `DNSSEC_PANEL_RUN` set to the export's `timelines/*.parquet` in a scratch
+worktree (they overwrite `out/analysis/`). The 2026-12-11 export's `review/README.md` has the commands and
+the results.
 
 ## Checked against the laptop copy
 
