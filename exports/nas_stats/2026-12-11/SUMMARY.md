@@ -1,5 +1,11 @@
 # NAS stats export
 
+> **Note added on the laptop, 12 Dec 2026.** Read `review/README.md` next to this file for what the export
+> shows. Changed since Josh committed it: `host/untracked/src/out/` (21,027 per-day status files) is now
+> one table, `host/src_out_day_status.csv`; the per-domain table `host/untracked/src/fed.us_domain_month.csv`
+> is removed; `phase7/` is removed because it was a copy of the laptop files in `out/analysis/` (rebuilt
+> from this run in `review/phase7/`). The rest of this file is as generated on the host.
+
 - Generated on host `joshhost` at git commit `4713811701`.
 - Server run: `/home/josh/rfc_adoption/out/openintel_full/server/timeline_monthly.parquet`, months ['2009-04', '2026-09'], 87938 rows.
 - Panel run: `/home/josh/rfc_adoption/out/openintel_full/panel/timeline_monthly.parquet`, months ['2009-04', '2026-09'], 9327 rows.

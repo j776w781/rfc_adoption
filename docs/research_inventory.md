@@ -1,6 +1,6 @@
 # DNSSEC research: what we have and what we don't
 
-*Written 2026-12-10, from the `parallel` branch at c6de5e73.*
+*Written 2026-12-10, from the `parallel` branch at c6de5e73. Updated 2026-12-12 with Josh's NAS export (`exports/nas_stats/2026-12-11/`; what it shows is in its `review/README.md`).*
 
 **Sources:**
 - the three project folders;
@@ -29,13 +29,13 @@ The question the owner set on 2026-09-14: **why are some DNSSEC RFCs adopted fas
 |---|---|---|---|
 | Q1 | Which DNSSEC RFCs exist, and what is each one about? | **Mostly done** | Three different RFC lists are in use (45 / 46 / 69). The labels come from LLMs and no human has checked them. |
 | Q2 | How do DNSSEC RFCs get written, and by whom? | **Done for June scope** | Citation graph and problem extraction never built. Manual bucket review not started. |
-| Q3 | How much is each RFC actually deployed? | **Partial** | Only 30 RFCs have a measurement checklist. 7 RFCs can't be measured from our data (see §5). Josh's 2024–26 data is not in the repo. |
-| Q4 | Do software releases, new defaults or CVE fixes move adoption? | **Answered: no measurable effect**, with one open case | The NSEC3 iteration drop of 2024–25 is untested. |
-| Q4b | Do papers, blog posts or RFCs move adoption? | **First look (10 Dec): no measurable push** — see §4b | Only 5 papers in the local TLD window; 2024–26 needs Josh's run; can't see influence through operators. |
-| Q5 | What makes a change easy or hard for an operator? | **Literature review done**, nothing measured | No per-operator data, although operators look like the main driver. |
-| Q6 | Timelines: RFCs by category vs. prevalence and events | **Plots exist** | They use the 46-RFC list. Their inputs are not in git. No statistical test has been run on them. |
+| Q3 | How much is each RFC actually deployed? | **Partial** | Only 30 RFCs have a measurement checklist. 7 RFCs can't be measured from our data (see §5). Josh's 2024–26 monthly tables are in the repo since 12 Dec. |
+| Q4 | Do software releases, new defaults or CVE fixes move adoption? | **Answered: no measurable effect** (reproduced on the full run, 12 Dec), with one open case | The NSEC3 drop of 2024–25 is now dated: six waves of group switches, the first in the KeyTrap month (§4). The formal KeyTrap / BIND 9.20 test is not run. |
+| Q4b | Do papers, blog posts or RFCs move adoption? | **No measurable push, also on the full run (12 Dec)** — see §4b | Can't see influence through operators. The blog list was picked by hand. |
+| Q5 | What makes a change easy or hard for an operator? | **Literature review done**, nothing measured | No per-operator data. The NSEC3 switches of 2024–25 (§4) are the clearest operator-sized events so far. |
+| Q6 | Timelines: RFCs by category vs. prevalence and events | **Plots exist** | They use the 46-RFC list. Their inputs came back in the export. Their forward DS share is about 2.6 times too low, because it counts every name, not domains (§4). No test has been run on them. |
 
-**Not yet attempted:** a direct test of "fast vs. slow vs. never". That means joining each RFC's category, measurability and onset/rise time and asking what separates the groups. This is the step that would answer the main question.
+**First cut (12 Dec):** `exports/nas_stats/2026-12-11/review/fast_slow_never.csv` sorts the 30 measured features into fast / slow / stuck / never (§4). It shows what happened, not why; the "why" step (joining parent involvement and who forced the change) is still open.
 
 ---
 
@@ -76,7 +76,7 @@ The question the owner set on 2026-09-14: **why are some DNSSEC RFCs adopted fas
 - **Runs:**
   - `out/server_run/`: the server run, 12 sources, 15,179 source-days. Forward data ends 2023-12 because it used an older copy of the drive.
   - `out/panel_run/`: the strict reverse panel.
-  - Josh's main + spill run, which goes to 2026-09: only the executed notebook `notebooks/dnssec_software_vs_adoption.ipynb` and 55 charts are here.
+  - Josh's main + spill run, which goes to 2026-09: the executed notebook `notebooks/dnssec_software_vs_adoption.ipynb`, 55 charts and, since 12 Dec, its two monthly tables (`exports/nas_stats/2026-12-11/timelines/`).
 
 ### Q4 — Software, defaults and CVEs
 - **Release timelines:** `data/software/timelines/` has 8 program timelines (BIND9, Unbound, NSD, Knot, Knot Resolver, OpenDNSSEC, PowerDNS Auth and Recursor). **All 8 were checked by a separate verification pass and corrected.**
@@ -110,7 +110,7 @@ The question the owner set on 2026-09-14: **why are some DNSSEC RFCs adopted fas
 | Dataset | Coverage | Where | Notes |
 |---|---|---|---|
 | OpenINTEL forward, server run | se/nu 2016-06→2023-12, gov 2017-05→, fed.us 2017-05→2022-10, ee 2019-07→, ch/li 2020-05→ | `out/server_run/` (not in git; outputs on branch `server_results`) | Measurement breaks: .se 2017, 2018-19; .nu 2017, 2018-19; .gov 2018 |
-| OpenINTEL forward, Josh's run | all TLDs to 2026-09; .fr 2022-08→2024-02 | **only on Josh's host** | Every 2024–26 forward claim rests on this |
+| OpenINTEL forward, Josh's run | all TLDs to 2026-09; .fr 2022-08→2024-02 | monthly tables in `exports/nas_stats/2026-12-11/timelines/`; raw data only on Josh's host | Every 2024–26 forward claim rests on this |
 | RIR reverse DNS (5 RIRs) | 2009-04→2026-09 (APNIC to 2024-12) | `out/reverse/corpus` (1.1 GB) | NS and DS only, so no DNSKEY/RRSIG. 10 gap months. RIPE format change 2015-09 |
 | SecSpider (Wayback) | 96 usable months, 2006-09→2026-09, with holes | `data/external/secspider/` | Its denominator is SecSpider's own list, so it is **not a prevalence** |
 | Software repos | 8 programs | `out/software_repos/` (2 GB) | |
@@ -120,6 +120,15 @@ The question the owner set on 2026-09-14: **why are some DNSSEC RFCs adopted fas
 ---
 
 ## 4. Results that can be quoted
+
+**From Josh's NAS export (12 Dec; `exports/nas_stats/2026-12-11/review/README.md`):**
+- **The NSEC3 drop of 2024–25 came in six waves** (10 group switches counted per TLD). About 1.2 million names, in groups that each shared one iteration count, moved to 0 iterations, each group within 1–3 months. Names with more than 0 iterations: .ee 99.6% → 2.3% (2024-08 → 12), .se 82.8% → 6.0%, .nu 77.4% → 10.5% (2024-09 → 2025-01), .ch 79.8% → 13.0%, .li 67.6% → 12.7% (2025-03 → 07), .gov 94.9% → 58.5% (2024-09 → 2025-01).
+  - The groups: .se/.nu at 10 iterations in 2024-01 → 03 (about 63,000 + 7,000 names); .ee at 5 in 2024-08 → 10 (37,000, 97% of .ee's NSEC3 names); .se/.nu at 1 with opt-out in 2024-09 → 12 (356,000 + 57,000; opt-out went from 23% and 27% of records to 0.3% and 0.2% at the same time); .se/.nu at 5 in 2024-10 → 12 (240,000 + 14,000); .ch/.li at 1 in 2025-03 → 05 (425,000 + 6,000); half of .gov's 1-iteration group in 2024-10 → 2025-01.
+  - TLDs that share a hosting market switch in the same month. Only the first switch falls in the KeyTrap month (Feb 2024); the others come 8–15 months after it. No measurement break in 2020–26.
+  - **This is timing and shape, not cause.** It looks like a few large operators changing signer settings; naming them needs NS data.
+- **Fast, slow, never** (share of all measured names; 1% = in use, 10% = common): fast = RSA/SHA-256 (2.1 years to 10%) and the RSA/SHA-1 NSEC3 alias (1.4); slow = ECDSA P-256 (6.8) and SHA-384 DS digests (9.3; 47% of .ch, 42% of .li today); stuck between 1% and 10% = Ed25519, RSA/SHA-512, the GOST digest, CDS delete; never above 1% = GOST, ECDSA P-384, Ed448, the GOST-2012 digest; never seen = SM2/SM3, SM3 and ECC-GOST12 (published 2024). Both fast ones are RSA under a new number. The other 8 algorithms and digests published before 2020: 2 reached 10% (after 7 and 9 years), 6 are stuck below 10% or never passed 1%, RSA/SHA-512 among them. Rests on 11 features from 6 RFCs.
+- **.gov's fall (16.1% → 13.0% since 2023-12) is growth, not loss:** signed .gov domains 1,552 → 2,120 (+37%), all .gov delegations 9,636 → 16,250 (+69%).
+- **Phase 7 reproduces exactly from the exported tables:** 5 of 49 release tests, 3 of 59 sudden jumps, default changes 3 of 8 and 1 of 3 masked.
 
 **Adoption levels:**
 - DS share (domains with a DS in the parent) at 2026-09, from Josh's run (notebook cell 12): .se 62.5%, .nu 59.2%, .ch 56.1%, .li 35.8%, .ee 27.2%, .gov 13.0%.
@@ -131,7 +140,7 @@ The question the owner set on 2026-09-14: **why are some DNSSEC RFCs adopted fas
 
 **Onsets:**
 - 24 of 30 observable changes were ever seen (`docs/full_run_findings.md`).
-- **Stage counts, re-derived on 10 Dec** (`scripts/nas/export_stats.py --block stages` on the laptop's month-fixed server run): 24 seen, 18 reached partial, 12 reached common. This is the same as the old `out/server_run/summary.md`. The onsets move slightly: RSA/SHA-256 0.5 y (was 0.4 y), ECDSA P-256 3.7 y (was 3.6 y). On the panel run the counts are 14 / 11 / 9, but `stages.md` says 14/9/7; that gap is not explained yet. The full-run numbers come back with the NAS export. The bands are thin (n = 1–5).
+- **Stage counts on the full run (NAS export, 12 Dec): 24 seen, 17 reached partial, 13 reached common** (laptop: 24 / 18 / 12). ECDSA P-384 drops out of partial: the laptop's 2.4% in 2024-01 came from its forward data ending in 2023-12, which left only reverse data in the pool. NSEC3 with 0 iterations becomes common (10% in 2024-02, 91% today). Panel run: 14 / 11 / 9, but `stages.md` says 14/9/7; that gap is not explained yet. The bands are thin (n = 1–5).
 
 **No software release or default change was shown to move adoption (full run, within the tests' power):**
 - 5 of 49 program × corpus release tests (TLDs and the reverse panel) were unusual; random months give about 5.3.
@@ -160,7 +169,7 @@ The question the owner set on 2026-09-14: **why are some DNSSEC RFCs adopted fas
 - "CVEs preceded deployment." False: NSEC3 appears in 2009-07, before its first CVE.
 - "Each new algorithm took longer to adopt" (the monotonic onset claim). Withdrawn.
 - "Vendors **caused** the 2021 iteration collapse." Only the timing is shown.
-- **NSEC3 2024–25 drop values** (.ee about 100% → 3%, .se about 80% → 6%). These were read off a chart, not computed from data.
+- **Josh's forward timeline levels** (e.g. .se DS about 22%). His tables count every name OpenINTEL queried (`www.`, `mail.`, …), so the DS share is about 2.6 times too low and its 2024–26 direction can flip (.ch: 52.2% → 56.1% in the main pipeline, 19.8% → 18.9% in his). Reverse DNS agrees exactly.
 - **Claims flagged in `docs/research/00`:**
   - the ".de outage May 2026";
   - "Loopia runs PowerDNS";
@@ -191,16 +200,18 @@ Script: scratchpad `events_vs_adoption.py`, which reuses `scripts/software_vs_ad
 - **Choice of metric barely matters.** DNSKEY and RRSIG shares are identical (r = 1.000, gap under 0.08 points). DS vs DNSKEY: levels r 0.979–1.000, monthly changes r 0.787–1.000; DS is lower in .nu (6.4 points) and .se (2.9) where signed zones lack a DS. Test verdicts agree across the three in 47 of 54 cells; the 7 that differ are short tests with p 0.04–0.09.
 - **Limits:** detection about 5–10 points (TLDs) and 0.1 point (reverse); can't see influence through operators acting later; only 5 of 21 papers fall in the local TLD window after masking; the blog list was picked by hand; dates use preprints.
 
+**Full run (NAS export, 12 Dec; `exports/nas_stats/2026-12-11/events/`).** Forward data now runs to 2026-09, so the 2024–26 papers are inside the window. Out of 19 checks per event type (chance gives about 2): RFCs 1 on the 12-month test and 2 on the short test (both tiny dips in .li); papers 3 and 0, all in .ch; critical blogs 5 and 1; pro-DNSSEC blogs 3 and 0. Nearly every hit is .ch in 2022-05 → 2025-10, after its 2021–22 jump, when the share was slowing every month; events late in that window slow less than random months, which says when the events fall, not that they pushed. DS, DNSKEY and RRSIG give the same verdict in 78 of 84 cases. **Same verdict as the first look: no measurable push.**
+
 **Paper markers.** `data/papers/cve_papers.json` went from 4 to 21 papers (uncommitted): 17 added with a `kind` (attack / measurement / usability / context); NSEC3-Encloser corrected to WOOT '24 (2024-08-12); "Mind the Gap" folded into DNSSEC-Formal-Proof (same arXiv 2512.11431). Afek et al., USENIX Security 2025 (POPS) is a DNS cache-poisoning paper that omits DNSSEC "due to its limited deployment" (citing "<30%" from a vendor page); it is `context`, and its 14 historical CVEs are kept in `background_cves`, not drawn. `src/parallel_effort/timeline_plot.py` gained a `paper` overlay (every paper at its first public date; papers already in a `paper_cve` lane are skipped).
 
 ## 5. What we don't have
 
 **Blocking the main question:**
-1. **Josh's 2024–26 run data is not in the repo.** `out/openintel_full/` doesn't exist locally, so nothing after 2023-12 can be recomputed or checked here. **Fix in progress:** `scripts/nas/export_stats.py` (see `scripts/nas/README.md`) runs on the NAS host and returns everything this list needs: coverage, current shares, NSEC3 drop months, first sightings, stage counts, the papers/blogs test and the Phase 7 outputs. It also returns the two monthly tables, a few MB of aggregate counts.
-2. **No "fast / slow / never" test.** `docs/rfc_why.md` groups the RFCs, but nothing links RFC properties to onset or rise time. Those properties are category, parent involvement and whether a registry or software forces the change.
-3. **No per-operator attribution.** Q5 says operators drive changes (bulk moves by registrars and hosters, e.g. +118,961 algorithm-13 names in 2019-02), but no data identifies the operator.
+1. ~~Josh's 2024–26 run data is not in the repo.~~ **Done 12 Dec:** Josh ran `scripts/nas/export_stats.py`; the export is in `exports/nas_stats/2026-12-11/` (monthly tables, coverage, shares, NSEC3, stages, events, his per-TLD tables). The raw corpus is still only on his host.
+2. **"Fast / slow / never": first cut only.** `review/fast_slow_never.csv` sorts the features (§4), but nothing yet links them to parent involvement or to whether a registry or software forced the change. The BERT categories don't separate them (13 of the 15 clean rows are `crypto_algorithm`).
+3. **No per-operator attribution.** Q5 says operators drive changes (bulk moves by registrars and hosters, e.g. +118,961 algorithm-13 names in 2019-02), but no data identifies the operator. The NSEC3 group switches of 2024–25 (six waves, 10 TLD-groups) are now the best-defined targets: a job on Josh's host that groups the names that switched in those months by NS operator would name them.
 4. **Seven RFCs can't be measured here.** 4035, 6840, 7583, 8198, 9364, 9615 and 9904 need fields OpenINTEL doesn't record (`reporting/rfc_classification.csv`). Several are not resolver-side (7583 rollover timing, 9364 BCP profile, 9615 bootstrapping, 9904 process). The resolver half of 5011 would need validation data, which the project doesn't have.
-5. **The NSEC3 2024–25 drop is untested.** It is the one place where software, KeyTrap or Zonemaster might show a real effect. The steps are in `docs/handoff/10_handoff_next_agent.md` §5–6, and none is done.
+5. **The NSEC3 2024–25 drop is dated but not tested.** The months and groups are in `review/nsec3_switches.csv` (handoff 10 §6 step 2, done). Still open: map BIND 9.20 to the 0-iteration series and add the KeyTrap ecosystem test (steps 3–5).
 
 **Coverage gaps:**
 - **The checklist covers 30 RFCs: 29 of the 105 current DNSSEC/DANE RFCs plus one historic one** (`docs/rfc_coverage.md`). 13 measurable RFCs are not in it, including ZONEMD (8976), Compact Denial of Existence (9824), multi-signer (8901), SSHFP, OPENPGPKEY and SMIMEA.
@@ -238,7 +249,7 @@ Script: scratchpad `events_vs_adoption.py`, which reuses `scripts/software_vs_ad
 ## 6. Contradictions and stale docs
 
 1. **"Adoption".** `docs/vocabulary.md` retires the word. The handoff notes and the notebook define it as DS/DNSKEY/RRSIG prevalence. Pick one.
-2. **Ed25519 first seen** has three different values: 2021-01 / 3.9 y, 2019-01 / 1.9 y and 2022-09 / 5.6 y. They appear across `vocabulary.md`, `bottom_up.md`, `measuring_adoption.md`, `full_run_findings.md`, `rfc_why.md` and `stages.md`.
+2. **Ed25519 first seen** has three different values: 2021-01 / 3.9 y, 2019-01 / 1.9 y and 2022-09 / 5.6 y. They appear across `vocabulary.md`, `bottom_up.md`, `measuring_adoption.md`, `full_run_findings.md`, `rfc_why.md` and `stages.md`. **The full run settles it:** first seen 2019-01 in .se (1.9 years after RFC 8080), 1% pooled in 2020-04; the docs still need the sweep.
 3. **The feature-use story.** `docs/handoff/09` says the excess is the 2021 movements and won't change the picture. `docs/handoff/10` says the main NSEC3 shift is in 2024–25 and was never tested.
 4. **Cause vs. timing for 2021.** `software_crossref.md` and `cve_crossref.md` say vendors caused the collapse. The Phase 7 analysis says the evidence shows timing only.
 5. **Local-run and full-run numbers are mixed across docs.** For example, defaults are 2/8 vs. 3/8 and releases 4/28 vs. 5/49. Quote the full run.
@@ -273,10 +284,10 @@ Script: scratchpad `events_vs_adoption.py`, which reuses `scripts/software_vs_ad
 ## 8. Suggested next steps, in order
 
 1. **Agree on one RFC list.** Start from the 69, then decide on the 14 borderline RFCs. Put the CSV in the repo and ask Josh to regenerate the timelines.
-2. **Get Josh's full-run outputs:** have Josh run `python scripts/nas/export_stats.py` on the NAS host (branch `organize-nas-stats`) and commit `exports/nas_stats/<date>/`. Then merge or tag `server_results`.
+2. ~~Get Josh's full-run outputs.~~ Done 12 Dec. Still to do: merge or tag `server_results` (Josh has 3 local commits on it that are not on GitHub).
 3. **Commit and push** the uncommitted research docs and charts. Push the rfc-analysis branch. Put rfc-classification under git.
-4. **Run the "fast / slow / never" test.** Join category × measurability × onset/rise time × parent-involvement. This is the first direct answer to the main question.
-5. **Close the NSEC3 2024–25 question** (steps 2–3 of the to-do list in `docs/handoff/10` §6).
+4. **Finish the "fast / slow / never" test.** The first cut is done (`review/fast_slow_never.csv`); next, join parent involvement and who forced each change. This is the first direct answer to the main question.
+5. **Close the NSEC3 2024–25 question:** step 2 done (months and groups dated); step 3 (BIND 9.20 mapping + KeyTrap test) open; then ask Josh for the per-operator job on the six switch waves.
 6. **Fix the definition of "adoption"** in one place, and sweep the stale docs listed in §6.
 7. **Human spot-check** of about 100 labels: BERT categories and rfc-analysis buckets.
 8. **Decide whether resolver-side adoption is in scope.** If it is, a validation dataset is needed; none is in the project today.
