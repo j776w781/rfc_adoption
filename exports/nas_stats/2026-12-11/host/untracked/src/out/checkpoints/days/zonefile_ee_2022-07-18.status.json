@@ -1,0 +1,12 @@
+{
+  "key": "zonefile/ee/2022-07-18",
+  "source": "ee",
+  "basis": "zonefile",
+  "date": "2022-07-18",
+  "object_count": 1,
+  "rows_out": 317838,
+  "elapsed_seconds": 0.953,
+  "scan_sql_sha1": "2c1acef649c79442c8391c42a66d61d2db1fc3b0",
+  "complete": true,
+  "completed_at": "2026-09-15T18:15:10"
+}

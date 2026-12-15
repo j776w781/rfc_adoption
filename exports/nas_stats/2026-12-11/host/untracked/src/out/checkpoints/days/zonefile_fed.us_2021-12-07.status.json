@@ -1,0 +1,12 @@
+{
+  "key": "zonefile/fed.us/2021-12-07",
+  "source": "fed.us",
+  "basis": "zonefile",
+  "date": "2021-12-07",
+  "object_count": 1,
+  "rows_out": 7,
+  "elapsed_seconds": 0.004,
+  "scan_sql_sha1": "d9c996bf1def062fc0774a8dc617c6abbc2bb128",
+  "complete": true,
+  "completed_at": "2026-09-15T18:46:37"
+}

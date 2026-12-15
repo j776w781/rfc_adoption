@@ -1,0 +1,455 @@
+{
+  "version": "1.0",
+  "_note": "Both analyses are driven entirely by this file. Edit it rather than the code: add a row to bottom_up.changes to measure a new observable, or move an RFC between top_down.categories to re-cut the taxonomy. Nothing here is hard-coded in the scripts.",
+  "stages": {
+    "_note": "Thresholds were swept, not chosen. Qualifying counts are flat across 0.5-3% and 4-25% with cliffs at 4% and 30%, so 1% and 10% each sit mid-plateau. min_zones exists because a percentage means different things at different dates: the reverse panel grew 201x, so one zone was 3.1% of it in 2011. See docs/stages.md.",
+    "partial_usage_pct": 1.0,
+    "common_usage_pct": 10.0,
+    "min_zones": 10,
+    "population": "signed_domains"
+  },
+  "bottom_up": {
+    "enabled": true,
+    "_note": "One row per OBSERVABLE CHANGE, not per RFC. RFC 5702 defines two algorithms that appeared ten months apart; an RFC-level date averages away a real pattern. 'dimension' and 'value' address a row in the tidy timeline.",
+    "groups": {
+      "A_new_codepoint": {
+        "label": "New codepoint over an existing primitive",
+        "what_must_change": "A table entry. The cryptography is already linked in on both sides.",
+        "evidence": "RFC 5702 s8.1: 'The signature scheme RSASSA-PKCS1-v1_5 is chosen to match the one used for RSA/SHA-1 signatures. This should ease implementation.'"
+      },
+      "B_signalling": {
+        "label": "Same cryptography, new signalling",
+        "what_must_change": "Nothing cryptographic. A number that means 'I do X'.",
+        "evidence": "RFC 5155 s2: algorithm 7 is RSASHA1 and signals NSEC3 support; the signing maths is unchanged from algorithm 5."
+      },
+      "C_new_record_type": {
+        "label": "New record type on existing infrastructure",
+        "what_must_change": "Provisioning and RR support, but no new cryptography.",
+        "evidence": "RFC 7344 s3-4 defines CDS/CDNSKEY reusing the DS and DNSKEY wire formats verbatim."
+      },
+      "D_new_primitive": {
+        "label": "New cryptographic primitive",
+        "what_must_change": "A new curve or hash implemented in the signer AND the validator before anything is publishable.",
+        "evidence": "RFC 6605 s6 and RFC 8080 s5 both require validator support before a zone can safely sign with the algorithm."
+      },
+      "E_parameter_hygiene": {
+        "label": "Parameter choice within an existing mechanism",
+        "what_must_change": "Zone configuration only; one operator acting alone.",
+        "evidence": "RFC 9276 s3.1: 'an iteration count of 0' and 's3.2: an empty salt', both configuration values of a mechanism already deployed."
+      },
+      "F_deprecation": {
+        "label": "Deprecation",
+        "what_must_change": "Removal, by parties who already deployed. The observable is what PERSISTS, so onset is meaningless and residue is the quantity of interest.",
+        "evidence": "RFC 9905 s3: 'SHA-1 MUST NOT be used when creating DS records'; RFC 9906 s3 retires ECC-GOST."
+      },
+      "G_new_digest": {
+        "label": "New DS digest type",
+        "what_must_change": "A hash implementation, and only on the parent's DS generator plus the validator. No signer changes and no key material changes.",
+        "evidence": "RFC 4509 s2 defines the DS digest as a hash over the child's DNSKEY: the child publishes nothing new. The first GOST digests observed (2011-05) sit on algorithm 5 and 8 keys, not algorithm 12 -- a GOST hash of an RSA key -- which is only possible because digest and signing algorithm are independent."
+      }
+    },
+    "changes": [
+      {
+        "key": "alg_3",
+        "label": "DSA/SHA-1",
+        "dimension": "algorithm_ds",
+        "value": "3",
+        "rfc": "RFC 2536",
+        "published": "1999-03",
+        "group": "D_new_primitive",
+        "observable": "algorithm = 3"
+      },
+      {
+        "key": "alg_5",
+        "label": "RSASHA1",
+        "dimension": "algorithm_ds",
+        "value": "5",
+        "rfc": "RFC 3110",
+        "published": "2001-05",
+        "group": "A_new_codepoint",
+        "observable": "algorithm = 5"
+      },
+      {
+        "key": "alg_7",
+        "label": "RSASHA1-NSEC3",
+        "dimension": "algorithm_ds",
+        "value": "7",
+        "rfc": "RFC 5155",
+        "published": "2008-03",
+        "group": "B_signalling",
+        "observable": "algorithm = 7 (RSASHA1, signalling NSEC3)"
+      },
+      {
+        "key": "alg_8",
+        "label": "RSASHA256",
+        "dimension": "algorithm_ds",
+        "value": "8",
+        "rfc": "RFC 5702",
+        "published": "2009-10",
+        "group": "A_new_codepoint",
+        "observable": "algorithm = 8"
+      },
+      {
+        "key": "alg_10",
+        "label": "RSASHA512",
+        "dimension": "algorithm_ds",
+        "value": "10",
+        "rfc": "RFC 5702",
+        "published": "2009-10",
+        "group": "A_new_codepoint",
+        "observable": "algorithm = 10"
+      },
+      {
+        "key": "alg_12",
+        "label": "ECC-GOST",
+        "dimension": "algorithm_ds",
+        "value": "12",
+        "rfc": "RFC 5933",
+        "published": "2010-07",
+        "group": "D_new_primitive",
+        "observable": "algorithm = 12"
+      },
+      {
+        "key": "alg_13",
+        "label": "ECDSAP256SHA256",
+        "dimension": "algorithm_ds",
+        "value": "13",
+        "rfc": "RFC 6605",
+        "published": "2012-04",
+        "group": "D_new_primitive",
+        "observable": "algorithm = 13"
+      },
+      {
+        "key": "alg_14",
+        "label": "ECDSAP384SHA384",
+        "dimension": "algorithm_ds",
+        "value": "14",
+        "rfc": "RFC 6605",
+        "published": "2012-04",
+        "group": "D_new_primitive",
+        "observable": "algorithm = 14"
+      },
+      {
+        "key": "alg_15",
+        "label": "Ed25519",
+        "dimension": "algorithm_ds",
+        "value": "15",
+        "rfc": "RFC 8080",
+        "published": "2017-02",
+        "group": "D_new_primitive",
+        "observable": "algorithm = 15"
+      },
+      {
+        "key": "alg_16",
+        "label": "Ed448",
+        "dimension": "algorithm_ds",
+        "value": "16",
+        "rfc": "RFC 8080",
+        "published": "2017-02",
+        "group": "D_new_primitive",
+        "observable": "algorithm = 16"
+      },
+      {
+        "key": "alg_17",
+        "label": "SM2SM3",
+        "dimension": "algorithm_ds",
+        "value": "17",
+        "rfc": "RFC 9563",
+        "published": "2024-12",
+        "group": "D_new_primitive",
+        "observable": "algorithm = 17"
+      },
+      {
+        "key": "alg_23",
+        "label": "ECC-GOST12",
+        "dimension": "algorithm_ds",
+        "value": "23",
+        "rfc": "RFC 9558",
+        "published": "2024-04",
+        "group": "D_new_primitive",
+        "observable": "algorithm = 23"
+      },
+      {
+        "key": "digest_1",
+        "label": "SHA-1 DS digest",
+        "dimension": "digest_type_ds",
+        "value": "1",
+        "rfc": "RFC 3658",
+        "published": "2003-12",
+        "group": "G_new_digest",
+        "observable": "DS digest type = 1"
+      },
+      {
+        "key": "digest_2",
+        "label": "SHA-256 DS digest",
+        "dimension": "digest_type_ds",
+        "value": "2",
+        "rfc": "RFC 4509",
+        "published": "2006-05",
+        "group": "G_new_digest",
+        "observable": "DS digest type = 2"
+      },
+      {
+        "key": "digest_3",
+        "label": "GOST DS digest",
+        "dimension": "digest_type_ds",
+        "value": "3",
+        "rfc": "RFC 5933",
+        "published": "2010-07",
+        "group": "G_new_digest",
+        "observable": "DS digest type = 3"
+      },
+      {
+        "key": "digest_4",
+        "label": "SHA-384 DS digest",
+        "dimension": "digest_type_ds",
+        "value": "4",
+        "rfc": "RFC 6605",
+        "published": "2012-04",
+        "group": "G_new_digest",
+        "observable": "DS digest type = 4"
+      },
+      {
+        "key": "digest_5",
+        "label": "GOST-2012 digest",
+        "dimension": "digest_type_ds",
+        "value": "5",
+        "rfc": "RFC 9558",
+        "published": "2024-04",
+        "group": "G_new_digest",
+        "observable": "DS digest type = 5"
+      },
+      {
+        "key": "digest_6",
+        "label": "SM3 DS digest",
+        "dimension": "digest_type_ds",
+        "value": "6",
+        "rfc": "RFC 9563",
+        "published": "2024-12",
+        "group": "G_new_digest",
+        "observable": "DS digest type = 6"
+      },
+      {
+        "key": "nsec3_zero_iterations",
+        "label": "NSEC3 zero iterations",
+        "dimension": "nsec3_iterations",
+        "value": "0",
+        "rfc": "RFC 9276",
+        "published": "2022-08",
+        "group": "E_parameter_hygiene",
+        "observable": "NSEC3 iterations = 0"
+      },
+      {
+        "key": "nsec3_empty_salt",
+        "label": "NSEC3 empty salt",
+        "dimension": "nsec3_salt_empty",
+        "value": "empty",
+        "rfc": "RFC 9276",
+        "published": "2022-08",
+        "group": "E_parameter_hygiene",
+        "observable": "NSEC3 salt is empty"
+      },
+      {
+        "key": "nsec3_optout",
+        "label": "NSEC3 opt-out in use",
+        "dimension": "nsec3_optout",
+        "value": "1",
+        "rfc": "RFC 5155",
+        "published": "2008-03",
+        "group": "E_parameter_hygiene",
+        "observable": "NSEC3 flags bit 0 set"
+      },
+      {
+        "key": "dnskey_revoke",
+        "label": "DNSKEY REVOKE bit",
+        "dimension": "dnskey_flags",
+        "value": "385",
+        "rfc": "RFC 5011",
+        "published": "2007-09",
+        "group": "B_signalling",
+        "observable": "DNSKEY flags = 385 (REVOKE|SEP|ZONE)"
+      },
+      {
+        "key": "dnskey_sep",
+        "label": "DNSKEY SEP/KSK",
+        "dimension": "dnskey_flags",
+        "value": "257",
+        "rfc": "RFC 4034",
+        "published": "2005-03",
+        "group": "B_signalling",
+        "observable": "DNSKEY flags = 257"
+      },
+      {
+        "key": "dnskey_protocol",
+        "label": "DNSKEY protocol = 3",
+        "dimension": "dnskey_protocol",
+        "value": "3",
+        "rfc": "RFC 4034",
+        "published": "2005-03",
+        "group": "C_new_record_type",
+        "observable": "DNSKEY protocol octet = 3"
+      },
+      {
+        "key": "cds_delete",
+        "label": "CDS delete sentinel",
+        "dimension": "algorithm_cds",
+        "value": "0",
+        "rfc": "RFC 8078",
+        "published": "2017-03",
+        "group": "C_new_record_type",
+        "observable": "CDS with algorithm 0 (delete)"
+      },
+      {
+        "key": "tlsa_dane_ee",
+        "label": "DANE-EE (TLSA usage 3)",
+        "dimension": "tlsa_usage",
+        "value": "3",
+        "rfc": "RFC 7671",
+        "published": "2015-10",
+        "group": "E_parameter_hygiene",
+        "observable": "TLSA usage = 3"
+      },
+      {
+        "key": "tlsa_dane_ta",
+        "label": "DANE-TA (TLSA usage 2)",
+        "dimension": "tlsa_usage",
+        "value": "2",
+        "rfc": "RFC 7671",
+        "published": "2015-10",
+        "group": "E_parameter_hygiene",
+        "observable": "TLSA usage = 2"
+      },
+      {
+        "key": "deprecated_sha1_sig",
+        "label": "SHA-1 signing still published",
+        "dimension": "sha1_signing_ds",
+        "value": "sha1",
+        "rfc": "RFC 9905",
+        "published": "2025-11",
+        "group": "F_deprecation",
+        "observable": "DS signed with algorithm 5 or 7 (as a set) after RFC 9905",
+        "residue": true
+      },
+      {
+        "key": "deprecated_sha1_digest",
+        "label": "SHA-1 DS digest still published",
+        "dimension": "digest_type_ds",
+        "value": "1",
+        "rfc": "RFC 9905",
+        "published": "2025-11",
+        "group": "F_deprecation",
+        "observable": "DS digest 1 after RFC 9905",
+        "residue": true
+      },
+      {
+        "key": "deprecated_gost",
+        "label": "ECC-GOST still published",
+        "dimension": "algorithm_ds",
+        "value": "12",
+        "rfc": "RFC 9906",
+        "published": "2025-11",
+        "group": "F_deprecation",
+        "observable": "algorithm 12 after RFC 9906",
+        "residue": true
+      }
+    ]
+  },
+  "top_down": {
+    "enabled": true,
+    "_note": "Categories are conceptual impact first, then mapped down to RFCs. Each carries a concrete `example` because a category named only in the abstract cannot be checked against the data -- if the example cannot be written, the category is not describing anything observable. An RFC may appear in more than one category; the analysis reports that rather than forcing a single home.",
+    "categories": [
+      {
+        "key": "protocol_foundation",
+        "label": "Base protocol: the four record types",
+        "description": "Defines the records DNSSEC is made of -- DNSKEY (the public key), DS (the parent's fingerprint of that key), RRSIG (a signature over a record set) and NSEC/NSEC3 (proof that a name does not exist) -- plus the rules a resolver follows to validate them. Nothing else in the list can be deployed without these, and they define no separate switch of their own.",
+        "rfcs": [
+          "RFC 4033",
+          "RFC 4034",
+          "RFC 4035",
+          "RFC 6840",
+          "RFC 9364"
+        ],
+        "example": "A real delegation from our corpus, as AFRINIC's reverse zone publishes it:\n    0.4.c.0.f.0.c.2.ip6.arpa.  IN  NS   ns1...\n    0.4.c.0.f.0.c.2.ip6.arpa.  IN  DS   25209 13 2 <sha-256 of the child's key>\n\nResolving a name underneath it uses all four record types in turn. The PARENT publishes the DS: 'the child signs with key tag 25209, algorithm 13, and here is the SHA-256 hash of that key' (RFC 4034 s5). The resolver then asks the CHILD, which returns its DNSKEY -- the actual public key, which must hash to the DS or the chain is broken (s2) -- and an RRSIG, a signature over the answer made with that key (s3). If the name does not exist, the child returns NSEC or NSEC3 instead: a signed statement of absence (s4). RFC 4035 is the half that says what the resolver DOES with all this -- set the DO bit to request the records at all, set AD on the reply once validation succeeds -- and RFC 4033 is the threat model explaining why any of it exists.\n\nThe measurement consequence is visible in that one DS line. It is simultaneously evidence for RFC 4034 (a DS record exists at all), RFC 4509 (digest type 2 is SHA-256) and RFC 6605 (algorithm 13 is ECDSA P-256). Only the last two have a date worth measuring: operators switched TO them from something else, so there is a before and an after. RFC 4034 has no before -- the record could not exist without it -- which is why this category is the floor the other five stand on rather than a change anyone adopts."
+      },
+      {
+        "key": "crypto_agility",
+        "label": "Which cryptography a zone signs with",
+        "description": "The signing algorithm and the DS digest: RSA/SHA-1, RSA/SHA-256, ECDSA, Ed25519, GOST, SM2. Each is a number in the DNSKEY and DS records, and changing it means new key material at the child and new code in every validating resolver.",
+        "rfcs": [
+          "RFC 3110",
+          "RFC 5702",
+          "RFC 5933",
+          "RFC 6605",
+          "RFC 8080",
+          "RFC 9558",
+          "RFC 9563",
+          "RFC 4509",
+          "RFC 3658"
+        ],
+        "example": "A zone moving from RSA/SHA-256 (algorithm 8) to ECDSA P-256 (algorithm 13) generates a new key, publishes a new DNSKEY, and the parent replaces the DS. In our data that migration is the single largest movement of the whole period: algorithm 13 goes from first sighting in 2015-12 to 68% of signed delegations today."
+      },
+      {
+        "key": "authenticated_denial",
+        "label": "Proving a name does not exist",
+        "description": "A signed zone must be able to prove a negative -- that queried.example.com is not in the zone -- without signing an answer on the fly for every possible wrong name. NSEC does it by pointing at the next name in order, which leaks the whole zone; NSEC3 hashes the names to reduce that, at a CPU cost.",
+        "rfcs": [
+          "RFC 5155",
+          "RFC 9276",
+          "RFC 8198",
+          "RFC 9077"
+        ],
+        "example": "NSEC tells the asker 'nothing exists between mail.example.com and www.example.com', which proves the absence but also reveals both neighbours. Walking the chain enumerates the entire zone. NSEC3 (RFC 5155) publishes hashes instead, and RFC 9276 then says stop paying for extra hash iterations because they buy almost nothing."
+      },
+      {
+        "key": "key_lifecycle",
+        "label": "Key rollover and parent-child coordination",
+        "description": "A child's key changes, but the fingerprint of that key (the DS record) lives in the PARENT zone, held by the registry. Until the parent updates, resolvers validate against a key the child no longer uses and the domain goes dark. This category is the machinery for keeping the two ends in step.",
+        "rfcs": [
+          "RFC 5011",
+          "RFC 6781",
+          "RFC 7344",
+          "RFC 7583",
+          "RFC 8078",
+          "RFC 9615"
+        ],
+        "example": "example.com wants to replace its signing key. Traditionally the operator files a ticket with their registrar to update the DS, and the zone is at risk until it lands. RFC 7344 replaces that with a DNS record: the child publishes CDS ('this is the DS I want you to hold'), the parent polls for it and updates itself. RFC 8078 adds the reverse signal -- a CDS with algorithm 0 means 'remove my DS, I am switching DNSSEC off' -- so turning it off safely stops needing a human either."
+      },
+      {
+        "key": "applications",
+        "label": "Things built on top of DNSSEC (DANE)",
+        "description": "Not parts of DNSSEC, but uses of it. Once a zone is signed, it can publish records nobody could trust before -- most importantly TLSA, which pins which TLS certificate a service is allowed to present. Their uptake measures demand for the guarantee rather than the guarantee itself.",
+        "rfcs": [
+          "RFC 6698",
+          "RFC 7671",
+          "RFC 7672"
+        ],
+        "example": "A mail server publishes a TLSA record at _25._tcp.mail.example.com naming its own certificate. A sending server looks it up and refuses to deliver over TLS if the certificate does not match, which removes the public CAs from the trust decision. This only works because DNSSEC makes the TLSA record itself trustworthy."
+      },
+      {
+        "key": "deprecation",
+        "label": "Retiring cryptography that is no longer safe",
+        "description": "Documents that close a mechanism rather than open one. The measurement runs backwards: the question is not when something first appeared but how much of it is still being published years later.",
+        "rfcs": [
+          "RFC 9905",
+          "RFC 9906",
+          "RFC 8624",
+          "RFC 9904"
+        ],
+        "example": "RFC 9905 (2025) forbids creating new DS records with a SHA-1 digest. It does not remove the ones already there, so the number that matters is the residue: 21.77% of signed reverse delegations still publish a SHA-1 digest today. RFC 9906 retired ECC-GOST and found nothing left to retire -- zero records since publication."
+      }
+    ]
+  },
+  "cross_reference": {
+    "_note": "Corpora to compare. Each is scanned independently and compared only on dimensions whose composition is comparable -- see the RFC 4509 lesson in docs/bottom_up.md. Indicators scoped by record type are NOT comparable across corpora with different record-type mixes; indicators scoped by algorithm are.",
+    "comparable_dimensions": [
+      "algorithm_ds",
+      "digest_type_ds"
+    ],
+    "incomparable_dimensions": [
+      "rr_type",
+      "algorithm_dnskey",
+      "algorithm_rrsig"
+    ],
+    "incomparable_reason": "The reverse corpus contains only NS and DS records, so any share taken over 'all DNSSEC records' is a statement about record-type composition rather than about operator behaviour."
+  }
+}

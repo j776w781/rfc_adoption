@@ -1,0 +1,30 @@
+{
+ "analysis_dir": "/home/josh/rfc_adoption/out/analysis",
+ "copied": [
+  "software_vs_adoption.json",
+  "software_vs_adoption_excluded.csv",
+  "software_vs_adoption_mapping.csv",
+  "software_vs_adoption_power.csv",
+  "software_vs_adoption_power_prevalence.csv",
+  "software_vs_adoption_prevalence_excluded.csv",
+  "software_vs_adoption_prevalence_mapping.csv",
+  "software_vs_adoption_q1.csv",
+  "software_vs_adoption_q1_releases.csv",
+  "software_vs_adoption_q2.csv",
+  "software_vs_adoption_q3.csv",
+  "software_vs_adoption_q4.csv",
+  "software_vs_adoption_q4_alignment.csv",
+  "software_vs_adoption_q5.csv",
+  "prevalence_metrics.csv",
+  "prevalence_metrics.json"
+ ],
+ "made_from": {
+  "server_run": "/home/josh/rfc_adoption/out/server_run/timeline_monthly.parquet",
+  "panel_run": "/home/josh/rfc_adoption/out/panel_run/timeline_monthly.parquet"
+ },
+ "this_export_reads": {
+  "server_run": "/home/josh/rfc_adoption/out/openintel_full/server/timeline_monthly.parquet",
+  "panel_run": "/home/josh/rfc_adoption/out/openintel_full/panel/timeline_monthly.parquet"
+ },
+ "matches_this_run": false
+}

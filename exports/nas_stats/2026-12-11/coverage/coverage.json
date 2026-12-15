@@ -1,0 +1,132 @@
+{
+ "run_dir": "/home/josh/rfc_adoption/out/openintel_full",
+ "roots": {
+  "/mnt/nas_share/Josh": "main",
+  "/mnt/nas_share2/Josh": "spill",
+  "/home/josh/rfc_adoption/out/reverse/corpus": "reverse corpus"
+ },
+ "generated": "2026-10-01T19:15:56+00:00",
+ "unmatched_files": 0,
+ "duplicate_files": 0,
+ "days_split_across_roots": 0,
+ "per_source": {
+  "reverse/afrinic": {
+   "days": 200,
+   "first_day": "2009-04-01",
+   "last_day": "2026-09-01",
+   "by_drive": {
+    "reverse corpus": 200
+   },
+   "split_days": 0
+  },
+  "reverse/apnic": {
+   "days": 179,
+   "first_day": "2009-04-01",
+   "last_day": "2024-12-01",
+   "by_drive": {
+    "reverse corpus": 179
+   },
+   "split_days": 0
+  },
+  "reverse/arin": {
+   "days": 200,
+   "first_day": "2009-04-01",
+   "last_day": "2026-09-01",
+   "by_drive": {
+    "reverse corpus": 200
+   },
+   "split_days": 0
+  },
+  "reverse/lacnic": {
+   "days": 200,
+   "first_day": "2009-04-01",
+   "last_day": "2026-09-01",
+   "by_drive": {
+    "reverse corpus": 200
+   },
+   "split_days": 0
+  },
+  "reverse/ripe": {
+   "days": 200,
+   "first_day": "2009-04-01",
+   "last_day": "2026-09-01",
+   "by_drive": {
+    "reverse corpus": 200
+   },
+   "split_days": 0
+  },
+  "zonefile/ch": {
+   "days": 2302,
+   "first_day": "2020-05-19",
+   "last_day": "2026-09-07",
+   "by_drive": {
+    "main": 2302
+   },
+   "split_days": 0
+  },
+  "zonefile/ee": {
+   "days": 2586,
+   "first_day": "2019-07-29",
+   "last_day": "2026-09-07",
+   "by_drive": {
+    "main": 2586
+   },
+   "split_days": 0
+  },
+  "zonefile/fed.us": {
+   "days": 1989,
+   "first_day": "2017-05-01",
+   "last_day": "2022-10-28",
+   "by_drive": {
+    "main": 1989
+   },
+   "split_days": 0
+  },
+  "zonefile/fr": {
+   "days": 555,
+   "first_day": "2022-08-10",
+   "last_day": "2024-02-16",
+   "by_drive": {
+    "spill": 555
+   },
+   "split_days": 0
+  },
+  "zonefile/gov": {
+   "days": 3403,
+   "first_day": "2017-05-01",
+   "last_day": "2026-09-07",
+   "by_drive": {
+    "main": 3403
+   },
+   "split_days": 0
+  },
+  "zonefile/li": {
+   "days": 2297,
+   "first_day": "2020-05-19",
+   "last_day": "2026-09-07",
+   "by_drive": {
+    "main": 2297
+   },
+   "split_days": 0
+  },
+  "zonefile/nu": {
+   "days": 3733,
+   "first_day": "2016-06-07",
+   "last_day": "2026-09-07",
+   "by_drive": {
+    "main": 3733
+   },
+   "split_days": 0
+  },
+  "zonefile/se": {
+   "days": 3738,
+   "first_day": "2016-06-07",
+   "last_day": "2026-09-07",
+   "by_drive": {
+    "main": 3738
+   },
+   "split_days": 0
+  }
+ },
+ "spill_contributed_days": 555
+}

@@ -1,0 +1,12 @@
+{
+  "key": "zonefile/nu/2023-04-17",
+  "source": "nu",
+  "basis": "zonefile",
+  "date": "2023-04-17",
+  "object_count": 1,
+  "rows_out": 605233,
+  "elapsed_seconds": 0.921,
+  "scan_sql_sha1": "b27366402a3ef75a25a30725b7dd3b043f531b1c",
+  "complete": true,
+  "completed_at": "2026-09-15T19:53:45"
+}

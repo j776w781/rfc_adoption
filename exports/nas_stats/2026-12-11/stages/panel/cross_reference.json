@@ -1,0 +1,21 @@
+{
+ "forward_sources": [],
+ "reverse_sources": [
+  "afrinic",
+  "arin"
+ ],
+ "comparable_dimensions": [
+  "algorithm_ds",
+  "digest_type_ds"
+ ],
+ "incomparable_dimensions": [
+  "rr_type",
+  "algorithm_dnskey",
+  "algorithm_rrsig"
+ ],
+ "incomparable_reason": "The reverse corpus contains only NS and DS records, so any share taken over 'all DNSSEC records' is a statement about record-type composition rather than about operator behaviour.",
+ "comparisons": [],
+ "notes": [
+  "Only one side is present in this run (forward=[], reverse=['afrinic', 'arin']), so nothing is cross-referenced. This is not a disagreement; it is a missing corpus."
+ ]
+}

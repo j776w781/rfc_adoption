@@ -216,3 +216,27 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# Full-run outputs (scripts/full_timeline.py). Regenerable from the cache, and on
+# the real 14 TB corpus the checkpoint directory holds one Parquet per source-day
+# -- tens of thousands of files. The analysis JSON is small but is a product of a
+# specific run, so the whole directory stays out of the repo.
+out/full_run/
+out/panel_run/
+out/shard_test/
+out/shard_pooled/
+out/rfc-index.xml
+
+# PowerPoint lock files, created while a deck is open.
+~$*
+out/server_run/
+
+# bare clones made by scripts/clone_dns_software.sh (re-creatable, ~1 GB)
+out/software_repos/
+
+# session working directory, not part of the project
+.claude/
+
+# NAS stats exports (scripts/nas/export_stats.py): commit the folder, not the archive of it.
+exports/**/*.tar.gz

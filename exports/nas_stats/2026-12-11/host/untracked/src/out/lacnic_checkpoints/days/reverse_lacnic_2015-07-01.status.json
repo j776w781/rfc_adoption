@@ -1,0 +1,12 @@
+{
+  "key": "reverse/lacnic/2015-07-01",
+  "source": "lacnic",
+  "basis": "reverse",
+  "date": "2015-07-01",
+  "object_count": 1,
+  "rows_out": 3720,
+  "elapsed_seconds": 0.004,
+  "scan_sql_sha1": "35ca8f526fb7d36bd14915a6a150fc1c5f12aa1f",
+  "complete": true,
+  "completed_at": "2026-10-26T16:07:38"
+}

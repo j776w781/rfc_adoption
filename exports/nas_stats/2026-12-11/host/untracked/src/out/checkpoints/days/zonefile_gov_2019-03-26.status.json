@@ -1,0 +1,12 @@
+{
+  "key": "zonefile/gov/2019-03-26",
+  "source": "gov",
+  "basis": "zonefile",
+  "date": "2019-03-26",
+  "object_count": 1,
+  "rows_out": 12200,
+  "elapsed_seconds": 0.098,
+  "scan_sql_sha1": "cb8a4fd683bb6fc43f06d4b6fc76f32c3e0398d7",
+  "complete": true,
+  "completed_at": "2026-09-15T18:47:11"
+}

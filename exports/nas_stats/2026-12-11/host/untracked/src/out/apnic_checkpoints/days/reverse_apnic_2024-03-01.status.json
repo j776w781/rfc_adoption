@@ -1,0 +1,12 @@
+{
+  "key": "reverse/apnic/2024-03-01",
+  "source": "apnic",
+  "basis": "reverse",
+  "date": "2024-03-01",
+  "object_count": 1,
+  "rows_out": 531677,
+  "elapsed_seconds": 0.284,
+  "scan_sql_sha1": "716bb4e40733244e5259b2567dae267019a923ad",
+  "complete": true,
+  "completed_at": "2026-10-26T16:06:04"
+}

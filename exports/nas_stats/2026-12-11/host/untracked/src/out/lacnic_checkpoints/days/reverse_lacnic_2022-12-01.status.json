@@ -1,0 +1,12 @@
+{
+  "key": "reverse/lacnic/2022-12-01",
+  "source": "lacnic",
+  "basis": "reverse",
+  "date": "2022-12-01",
+  "object_count": 1,
+  "rows_out": 22020,
+  "elapsed_seconds": 0.016,
+  "scan_sql_sha1": "69c4b0563745a18643ca41f87b4edf880d74f143",
+  "complete": true,
+  "completed_at": "2026-10-26T16:07:39"
+}

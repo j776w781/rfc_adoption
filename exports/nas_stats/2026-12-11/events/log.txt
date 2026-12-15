@@ -1,0 +1,56 @@
+reading server run /home/josh/rfc_adoption/out/openintel_full/server/timeline_monthly.parquet | panel run /home/josh/rfc_adoption/out/openintel_full/panel/timeline_monthly.parquet; forward sources: se, nu, gov, fed.us, ee, ch, li, fr
+
+=== masked: by event set ===
+                               tests unusual  random_months_give
+event_set          test                                         
+blogs_negative     step12         19       5                 1.9
+                   transient3     19       1                 1.9
+blogs_positive     step12         19       3                 1.9
+                   transient3     19       0                 1.9
+papers             step12         19       3                 1.9
+                   transient3     19       0                 1.9
+papers_and_blogs   step12         19       4                 1.9
+                   transient3     19       0                 1.9
+papers_attack      step12         19       1                 1.9
+                   transient3     19       0                 1.9
+papers_measurement step12         19       0                 1.9
+                   transient3     19       0                 1.9
+rfc                step12         19       1                 1.9
+                   transient3     19       2                 1.9
+
+=== unmasked: by event set ===
+                               tests unusual  random_months_give
+event_set          test                                         
+blogs_negative     step12         19       3                 1.9
+                   transient3     19       0                 1.9
+blogs_positive     step12         19       3                 1.9
+                   transient3     19       1                 1.9
+papers             step12         19       3                 1.9
+                   transient3     19       3                 1.9
+papers_and_blogs   step12         19       2                 1.9
+                   transient3     19       0                 1.9
+papers_attack      step12         19       1                 1.9
+                   transient3     19       0                 1.9
+papers_measurement step12         19       2                 1.9
+                   transient3     19       3                 1.9
+rfc                step12         19       0                 1.9
+                   transient3     19       1                 1.9
+
+=== metric agreement (forward) ===
+   source  masked  months first_month last_month  ds_mean  dnskey_mean  rrsig_mean  r_level_ds_dnskey  r_change_ds_dnskey  mean_gap_ds_dnskey_pp  max_abs_gap_ds_dnskey_pp  flag_overlap_ds_dnskey  r_level_ds_rrsig  r_change_ds_rrsig  mean_gap_ds_rrsig_pp  max_abs_gap_ds_rrsig_pp  flag_overlap_ds_rrsig  r_level_dnskey_rrsig  r_change_dnskey_rrsig  mean_gap_dnskey_rrsig_pp  max_abs_gap_dnskey_rrsig_pp  flag_overlap_dnskey_rrsig
+0      se    True     124     2016-06    2026-09   56.017       58.649      58.638              0.989               0.835                  2.633                     7.384                   0.714             0.989              0.835                 2.621                    7.318                  0.714                   1.0                    1.0                    -0.012                        0.067                        1.0
+1      nu    True     124     2016-06    2026-09   47.022       52.570      52.562              0.980               0.775                  5.548                    10.662                   0.200             0.980              0.775                 5.539                   10.617                  0.200                   1.0                    1.0                    -0.009                        0.047                        1.0
+2     gov    True     113     2017-05    2026-09   23.429       24.877      24.845              1.000               1.000                  1.448                     2.469                   0.067             1.000              1.000                 1.415                    2.413                  0.067                   1.0                    1.0                    -0.033                        0.076                        1.0
+3      ee    True      87     2019-07    2026-09   19.177       19.632      19.632              1.000               0.998                  0.456                     0.705                   1.000             1.000              0.998                 0.455                    0.704                  1.000                   1.0                    1.0                    -0.001                        0.004                        1.0
+4      ch    True      77     2020-05    2026-09   40.906       41.467      41.461              1.000               0.996                  0.561                     1.194                   0.714             1.000              0.996                 0.555                    1.186                  0.714                   1.0                    1.0                    -0.005                        0.019                        1.0
+5      li    True      77     2020-05    2026-09   25.126       26.048      26.036              1.000               0.993                  0.923                     1.527                   1.000             1.000              0.993                 0.910                    1.512                  1.000                   1.0                    1.0                    -0.013                        0.020                        1.0
+6      fr    True      19     2022-08    2024-02   19.788       21.326      21.324              0.974               0.549                  1.538                     1.863                     NaN             0.974              0.551                 1.536                    1.861                    NaN                   1.0                    1.0                    -0.002                        0.003                        NaN
+7      se   False     124     2016-06    2026-09   56.017       58.649      58.638              0.989               0.835                  2.633                     7.384                   0.429             0.989              0.835                 2.621                    7.318                  0.429                   1.0                    1.0                    -0.012                        0.067                        1.0
+8      nu   False     124     2016-06    2026-09   47.022       52.570      52.562              0.980               0.775                  5.548                    10.662                   1.000             0.980              0.775                 5.539                   10.617                  1.000                   1.0                    1.0                    -0.009                        0.047                        1.0
+9     gov   False     113     2017-05    2026-09   23.429       24.877      24.845              1.000               1.000                  1.448                     2.469                   0.333             1.000              1.000                 1.415                    2.413                  0.333                   1.0                    1.0                    -0.033                        0.076                        1.0
+10     ee   False      87     2019-07    2026-09   19.177       19.632      19.632              1.000               0.998                  0.456                     0.705                   1.000             1.000              0.998                 0.455                    0.704                  1.000                   1.0                    1.0                    -0.001                        0.004                        1.0
+11     ch   False      77     2020-05    2026-09   40.906       41.467      41.461              1.000               0.996                  0.561                     1.194                   0.714             1.000              0.996                 0.555                    1.186                  0.714                   1.0                    1.0                    -0.005                        0.019                        1.0
+12     li   False      77     2020-05    2026-09   25.126       26.048      26.036              1.000               0.993                  0.923                     1.527                   1.000             1.000              0.993                 0.910                    1.512                  1.000                   1.0                    1.0                    -0.013                        0.020                        1.0
+13     fr   False      19     2022-08    2024-02   19.788       21.326      21.324              0.974               0.549                  1.538                     1.863                     NaN             0.974              0.551                 1.536                    1.861                    NaN                   1.0                    1.0                    -0.002                        0.003                        NaN
+
+written to /home/josh/rfc_adoption/exports/nas_stats/2026-12-11/events
