@@ -240,3 +240,5 @@ out/software_repos/
 
 # NAS stats exports (scripts/nas/export_stats.py): commit the folder, not the archive of it.
 exports/**/*.tar.gz
+# scripts/nas/zone_states.py: finished tasks and per-domain tables for restarting. They hold domain names: never commit
+out/zone_states_tasks/
