@@ -447,3 +447,24 @@ def test_no_pair_crosses_the_gov_split():
     counts = {s: {d: 10 for d in dd} for s, dd in days.items()}
     _, pairs = z.plan(days, counts)
     assert [p[0] for p in pairs] == ["se"]
+
+
+def test_one_command_runner_packs_one_file(tmp_path):
+    import subprocess
+    import sys
+    import tarfile
+    root = tmp_path / "root"
+    _days(root, "gov", "2024-09", 16)
+    env = {**os.environ, "PYTHON": sys.executable, "ZS_OUT": str(tmp_path / "exp" / "zone_states_v17")}
+    r = subprocess.run(["bash", str(ROOT / "scripts/nas/run_zone_states.sh"), "--roots", str(root),
+                        "--tasks-dir", str(tmp_path / "tasks"), "--min-operator", "3"],
+                       capture_output=True, text=True, env=env, cwd=tmp_path)
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+    packed = list((tmp_path / "exp").glob("zone_states_v17_*.tar.gz"))
+    assert len(packed) == 1 and "Upload this one file" in r.stdout
+    with tarfile.open(packed[0]) as tar:
+        names = tar.getnames()
+        assert "zone_states_v17/manifest.json" in names and not any("tasks" in n for n in names)
+        text = "".join(tar.extractfile(m).read().decode("utf-8", "replace") for m in tar.getmembers()
+                       if m.isfile() and m.name.endswith((".csv", ".json")))
+    assert ".x." not in text

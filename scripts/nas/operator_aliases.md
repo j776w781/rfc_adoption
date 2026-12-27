@@ -108,3 +108,14 @@ Brands with no row
 - googledomains.com and nsone.net are also used by Squarespace-managed domains.
 - simply/unoeuro rests on a 2011 post; zone-ee on an example zone file.
 - hetzner and akamai include legacy name-server domains.
+
+## UltraDNS, completed 2026-12-27 (second search)
+
+The live support site refuses automated fetches, so the provider's own article was read from the Wayback Machine:
+"What are the PDNS1-6 name servers in IPv6?" (https://web.archive.org/web/20250709225345/https://dns.ultraproducts.support/hc/en-us/articles/4411985190043-What-are-the-PDNS1-6-name-servers-in-IPv6; a second article, 4410705429659, snapshot 2025-08-14, lists the same six):
+pdns1 and pdns2 on ultradns.net, pdns3 and pdns4 on ultradns.org, pdns5 on ultradns.info, pdns6 on ultradns.co.uk.
+The UltraDNS2 Quick Start Guide (https://docs.ultradns.com) lists ns100.ultradns2.com and ns100.ultradns2.org; the MSP user guide lists udns1/udns2 on ultradns.net.
+RDAP (https://rdap.cscglobal.com/dbs/rdap-api/v1/domain/<domain>) gives "Vercara, LLC" as registrant of every domain added. ultradns.biz is added on weaker evidence: Vercara-registered, with pdns196 hosts in the provider's own delegation, but no document names it as a customer name-server domain.
+Digit folding makes ultradns2.com and ultradns2.org the folded keys ultradns#.com and ultradns#.org.
+Not added: ultradns2.net, ultradns2.biz, ultradns2.co.uk, ultradns.us (Vercara-registered, no name-server host named), ultradns2.info (registrant CSC), ultradns.ca, ultradns.eu (not shown to be the provider's).
+Limit: these are the 2025 and current name-server sets; earlier years may have used others.

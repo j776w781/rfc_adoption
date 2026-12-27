@@ -1173,7 +1173,6 @@ def main(argv=None) -> int:
     rec.to_parquet(out / "reconciliation.parquet", compression="zstd", index=False)
     pd.DataFrame([{"source": s, "d0": d0, "d1": d1} for s, d0, d1 in pairs]).to_csv(out / "pairs.csv", index=False)
     written.update({"reconciliation.parquet": len(rec), "pairs.csv": len(pairs)})
-    big = sorted(f.name for f in out.iterdir() if f.stat().st_size > 90 * 2**20)
     not_done = sum(not dkey(j[0]).exists() for j in jobs) + sum(not pkey(j[0]).exists() for j in pjobs)
     not_done += len(pairs) - len(pjobs)
     manifest = {
@@ -1186,13 +1185,11 @@ def main(argv=None) -> int:
         "counts_from_raw": len(missing), "min_operator": a.min_operator, "complete": COMPLETE, "series": SERIES,
         "tasks": len(jobs) + len(pairs), "tasks_not_done": not_done, "written": written,
         "reconciliation_failures": int((~rec.ok.astype(bool)).sum()), "errors": errors,
-        "bytes": {f.name: f.stat().st_size for f in sorted(out.iterdir())}, "over_90_mb": big,
+        "bytes": {f.name: f.stat().st_size for f in sorted(out.iterdir())},
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1, default=str), encoding="utf-8")
     print(f"wrote {out} ({len(written)} files); {len(errors)} failed task(s), "
           f"{manifest['reconciliation_failures']} reconciliation failure(s); see manifest.json")
-    if big:
-        print(f"TOO BIG FOR GIT (over 90 MB): {', '.join(big)}. Do not commit these; say how big they are.")
     if not_done:
         print(f"{not_done} task(s) not done: the files above are INCOMPLETE. Run the same command again.")
     return 1 if not_done else 0

@@ -113,33 +113,29 @@ The same command, run on the local copy (`--server-run out/server_run --panel-ru
 
 ## Second job: DNSSEC states and DNS operators (`zone_states.py`)
 
-This job implements definition v1.7 (owner-approved 27 Dec 2026). It reads the raw daily files and returns counts only. It is the one host run that v1.7 plans for, so please run this version and no earlier one.
+**For Josh: two commands, then upload one file.**
 
 ```bash
-git fetch origin && git switch organize-nas-stats && git pull    # or the worktree of option B above
-python scripts/nas/zone_states.py --check        # minutes: finds the files and the daily counts, plans the days
-python scripts/nas/zone_states.py --workers 1    # the whole job: many hours; stop and restart any time
+git fetch origin && git switch organize-nas-stats && git pull
+bash scripts/nas/run_zone_states.sh
 ```
 
-From a separate worktree (option B above), add `--host-repo /path/to/your/rfc_adoption` to both commands, so the job finds the run's inventory (`out/openintel_full/server/inventory.json`) and its per-day checkpoints.
+- It takes many hours. Ctrl-C is safe; run the same `bash` line again and it carries on where it stopped.
+- At the end it prints `Done. Upload this one file: …/zone_states_v17_<date>.tar.gz`. Upload that file (Google Drive is fine) and send the link. Nothing needs to be committed.
+- If your checkout has local changes, use a separate worktree as in option B above, and give the script your usual checkout: `bash scripts/nas/run_zone_states.sh /path/to/your/rfc_adoption`.
+- Never send `out/zone_states_tasks/`: it holds domain names. Delete it once we confirm the upload arrived.
 
-**What it reads.** For each TLD (.se .nu .ch .li .ee .gov) and month, one snapshot day: the first day in the order 15, 14, 16, 13, … with at least 90% of the month's largest number of names answering NS. Those numbers come from the full run's per-day checkpoints, so no extra pass over the drives is needed; a day without a checkpoint is counted from its raw files. Days picked at 80% or 95% instead are also read, where they differ.
+The rest of this section is reference.
 
-**What it computes.** For every resolving domain on each snapshot day: its DNSSEC state (secured, broken, island, …), why it is broken, which records it has, every feature (DS algorithm and digest, NSEC3 settings, opt-out, CDS/CDNSKEY), and its DNS operator. Then, for every pair of months up to 12 months apart, how many domains changed, by DNS operator.
+**What it is.** The one host run of definition v1.7 (owner-approved 27 Dec 2026). It reads the raw daily files and writes counts only. The script picks the number of workers from free memory (one per 24 GB, at most 4); a .se or .ch day needs about 20 GB.
 
-**What it writes.** `exports/nas_stats/zone_states_v17/`:
-- small CSV tables per day (`states.csv`, `quality.csv`, `features.csv`, …) and `snapshots.csv`;
-- Parquet files: `operators_<tld>.parquet`, `transitions_<tld>_lag<NN>.parquet` (one per TLD and number of months between the two days, 01–12) and `reconciliation.parquet`;
-- `manifest.json`, with the versions of the script, the Public Suffix List and the alias table, the sizes of all files, and any errors.
+**What it reads.** For each TLD (.se .nu .ch .li .ee .gov) and month, one snapshot day: the first day in the order 15, 14, 16, 13, … with at least 90% of the month's largest number of names answering NS. Those numbers come from the full run's per-day checkpoints (`out/openintel_full/server/checkpoints/`), so no extra pass over the drives is needed; a day without a checkpoint is counted from its raw files. Days picked at 80% or 95% instead are also read, where they differ. The file list comes from `out/openintel_full/server/inventory.json`.
 
-**Sending it back.** Commit the folder the same way as the first job, **unless the script says a file is over 90 MB** (GitHub refuses files over 100 MB). In that case, commit everything else and tell us the sizes listed under `over_90_mb` in `manifest.json`; we will arrange another way for those files.
+**What it computes.** For every resolving domain on each snapshot day: its DNSSEC state, why it is broken, which records it has, every feature (DS algorithm and digest, key flags, NSEC3 settings, opt-out, CDS/CDNSKEY) and its DNS operator. Then, for every pair of months up to 12 months apart, how many domains changed, by DNS operator.
 
-**Memory and time.** Each worker reads one day at a time. Measured on the laptop, a day ten times the size of a .gov day took 8 s and 1.7 GB; a .se or .ch day is about ten times that again, so allow about 20 GB per worker and **start with `--workers 1`** unless the host has more than 48 GB free. The pairs step reads two per-domain tables at a time, needs less memory, and takes most of the time (an estimate: 10–20 hours in all).
+**What it writes.** `exports/nas_stats/zone_states_v17/`: small CSV tables per day, `snapshots.csv`, Parquet files `operators_<tld>.parquet`, `transitions_<tld>_lag<NN>.parquet` and `reconciliation.parquet`, and `manifest.json` (versions of the script, the Public Suffix List and the alias table, file sizes, errors). The `bash` script packs this folder into the one `.tar.gz`.
 
-**Stopping and restarting.** Stop it any time; the same command carries on where it stopped.
-- Finished days, pairs and the per-domain tables are kept in `out/zone_states_tasks/<version>/`. That folder is gitignored, holds domain names, and must never be sent. It is tied to the exact versions of the script, the suffix list and the alias table, so a newer version never reuses old results. Delete it when the export has been received.
-- If a worker dies (usually out of memory), rerun with fewer workers.
-- If any task is still missing at the end, the script says so and exits with code 1.
+**Stopping and restarting.** Finished days, pairs and the per-domain tables are kept in `out/zone_states_tasks/<version>/` (gitignored). That folder is tied to the exact versions of the script, the suffix list and the alias table, so a newer version never reuses old results. If a worker dies (usually out of memory), run `python scripts/nas/zone_states.py --workers 1` by hand. If any task is still missing at the end, the job says so and exits with code 1.
 
 **Privacy.**
 - No measured domain name is written to the export.
